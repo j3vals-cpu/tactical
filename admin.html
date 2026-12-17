@@ -76,6 +76,16 @@ button:disabled{opacity:.5;cursor:default}
 <div id="deals"></div>
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
+<h2 class="big">Duck race</h2>
+<p class="hint">People get a free duck at <a href="/duck-race" target="_blank">tacticalcapital.io/duck-race</a>. For OBS, add a Browser source with <b>https://www.tacticalcapital.io/duck-race?stream=1</b> at 1920×1080. When you press Start, everyone watching sees the same race 10 seconds later. The winner is picked at random by the server.</p>
+<div class="row2" style="margin-bottom:12px"><div><label for="drT">Race title</label><input id="drT" placeholder="TAC Christmas Duck Race"></div><div><label for="drP">Prize</label><input id="drP" placeholder="$100K Lucid account"></div>
+<div><label><input type="checkbox" id="drO" style="width:auto;margin-right:8px">Entries open</label></div><div></div></div>
+<p><button class="sm" id="drSave" type="button">Save race settings</button> <button class="sm" id="drStart" type="button" style="background:#d7262f;border-color:#d7262f;color:#fff">Start the race</button> <button class="sm" id="drReset" type="button">New race (clears the ducks)</button> <button class="sm" id="drCsv" type="button">Download CSV</button> <span class="msg" id="drMsg" role="status"></span></p>
+<div id="drTop"></div>
+<h3 style="margin:18px 0 6px">Ducks <span class="hint" id="drCount"></span></h3>
+<input id="drQ" placeholder="Search names or emails" style="max-width:360px">
+<div id="drList" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
+
 <h2 class="big">Santa game</h2>
 <p class="hint">Santa's sleigh flies across the chart at the top of the site. Hit it with the scope for a chance to win. Each visitor gets 3 shots a day and can win once a week. Winners get a code like TAC-4KD9QX, leave their email and Discord username, and claim it in Discord.</p>
 <div class="row2" style="margin-bottom:12px"><div><label><input type="checkbox" id="gon" style="width:auto;margin-right:8px">Game on</label></div><div></div>
@@ -126,7 +136,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"]]){$(
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();loadLeads();loadWins();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();loadWins();duck();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -206,6 +216,22 @@ async function loadWins(redeem){try{const j=await api({action:"wins",redeem});co
   $("wins").innerHTML=W.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${W.map(w=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:8px 10px;font-weight:700;white-space:nowrap">${esc(w.code)}</td><td style="padding:8px 10px">${esc(w.prize)}</td><td style="padding:8px 10px">${w.claimed?esc(w.discord)+"<br><span style='color:var(--mut)'>"+esc(w.email)+"</span>":"<span style='color:var(--mut)'>Not claimed yet</span>"}</td><td style="padding:8px 10px;color:var(--mut);white-space:nowrap">${new Date(w.at).toLocaleString()}</td><td style="padding:8px 10px;white-space:nowrap"><label><input type="checkbox" data-r="${esc(w.code)}" ${w.redeemed?"checked":""} style="width:auto"> Given</label></td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No winners yet.</p>`;
   $("wins").querySelectorAll("[data-r]").forEach(b=>b.onchange=()=>loadWins(b.dataset.r))}catch(e){$("wcount").textContent=e.message}}
 $("loadWins").onclick=()=>loadWins();
+let DR=null;
+async function duck(op,args){const m=$("drMsg");try{const j=await api({action:"duck",op:op||"list",args:args||{}});DR=j;const r=j.race;
+  if(!op||op==="list"||op==="reset"){$("drT").value=r.title;$("drP").value=r.prize;$("drO").checked=r.open}
+  const started=!!r.started_at;$("drStart").disabled=started;$("drCount").textContent=`${j.ducks.length.toLocaleString()} / 1,000 · round ${r.round}${started?" · race ran "+new Date(r.started_at).toLocaleString():""}`;
+  $("drTop").innerHTML=r.top?`<div style="border:1px solid #4a3d12;background:#16130a;padding:12px 14px;margin:6px 0"><b>Result</b>${r.top.map((d,i)=>`<div>${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} · <span style="color:var(--mut)">${esc(d.email)}</span></div>`).join("")}</div>`:"";
+  drList();if(op&&op!=="list"){m.className="msg ok";m.textContent={settings:"Saved.",start:"Race starting in 10 seconds!",reset:"New race ready. Entries are open.",remove:"Duck removed."}[op]||"Done."}}
+  catch(e){m.className="msg bad";m.textContent=e.message}}
+function drList(){if(!DR)return;const q=$("drQ").value.trim().toLowerCase(),l=DR.ducks.filter(d=>!q||d.name.toLowerCase().includes(q)||d.email.includes(q)||String(d.num)===q);const started=!!DR.race.started_at;
+  $("drList").innerHTML=l.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${l.slice(0,300).map(d=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:7px 10px;font-weight:700">#${d.num}</td><td style="padding:7px 10px">${esc(d.name)}</td><td style="padding:7px 10px;color:var(--mut)">${esc(d.email)}</td><td style="padding:7px 10px;text-align:right">${started?"":`<button class="sm" type="button" data-rm="${d.num}">Remove</button>`}</td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No ducks yet.</p>`;
+  $("drList").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(confirm("Remove duck #"+b.dataset.rm+"?"))duck("remove",{num:+b.dataset.rm})})}
+$("drQ").oninput=drList;
+$("drSave").onclick=()=>duck("settings",{title:$("drT").value,prize:$("drP").value,open:$("drO").checked});
+$("drStart").onclick=()=>{if(confirm("Start the race now? Entries close and the winner is drawn. This can't be undone."))duck("start")};
+$("drReset").onclick=()=>{if(confirm("Start a new race? Every duck in the current race is cleared (their emails stay in the email list)."))duck("reset")};
+$("drCsv").onclick=()=>{if(!DR)return;const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["duck","name","email","joined"],...DR.ducks.map(d=>[d.num,d.name,d.email,d.at])].map(r=>r.map(q).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-duck-race.csv";a.click()};
 $("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["name","email","joined"],...LEADS.map(l=>[l.name,l.email,l.at])].map(r=>r.map(q).join(",")).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-email-list.csv";a.click()};
 // only a schedule edit ticks "Post schedule"; prizes, deals and settings save quietly

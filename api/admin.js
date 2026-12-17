@@ -71,6 +71,11 @@ module.exports = async (req, res) => {
       if (!out.ok) return send(res, 401, { error: out.error });
       return send(res, 200, { ok: true, leads: out.leads });
     }
+    if (b.action === "duck") {
+      const out = await rpc("tac_duck_admin", { p_pass: pass, p_action: String(b.op || "list"), p_args: b.args && typeof b.args === "object" ? b.args : {} });
+      if (!out.ok) return send(res, out.error === "Wrong password." ? 401 : 400, { error: out.error });
+      return send(res, 200, out);
+    }
     if (b.action === "wins") {
       const out = await rpc("tac_game_wins", { p_pass: pass, p_redeem: b.redeem ? String(b.redeem).slice(0, 20) : null });
       if (!out.ok) return send(res, 401, { error: out.error });
