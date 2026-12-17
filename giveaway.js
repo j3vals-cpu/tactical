@@ -32,7 +32,7 @@ const tail = () => 2 + cfg().spread / 100 * 24;
 const FINAL = 7;
 // rumble length: about one knockout every 1.4s (never shorter than the length set in admin, never longer than 3 minutes)
 const rumbleD = (c) => Math.max(c.len, Math.min(180, ((finish || ducks).length - 2) * 1.4));
-const PACK = (n) => Math.min(n || ducks.length, 8), CARD = 2.4;
+const PACK = (n) => Math.min(n || ducks.length, 6) + 2, CARD = 2.3;
 const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? 1.6 + PACK() * CARD + 4 : c.game === "rumble" ? rumbleD(c) + FINAL + 3 : c.len + tail(); };
 const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? 1.6 + (PACK() - 1) * CARD + 3.2 : c.game === "rumble" ? rumbleD(c) + FINAL + .8 : c.len + 1.5; };
 
@@ -440,7 +440,7 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
     my += w * .11;
   }
   cx.fillStyle = "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
-  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = "#555"; cx.fillText(holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
+  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = "#555"; cx.fillText(d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
   if (holo) { // rainbow foil that moves
     cx.save(); rr(x, y, w, h, r); cx.clip(); cx.globalCompositeOperation = "overlay";
     const sh = (tt * .35) % 2 - .5, hg = cx.createLinearGradient(x + w * sh - w, y, x + w * sh + w, y + h);
@@ -452,6 +452,35 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
 }
 window.TAC_card = (d, w, holo) => { const pad = w * .12, c2 = document.createElement("canvas"); c2.width = (w + pad * 2) * 2; c2.height = (w * 1.4 + pad * 2) * 2;
   const old = cx; cx = c2.getContext("2d"); cx.scale(2, 2); drawCard(d, pad, pad, w, holo, cfg(), performance.now() / 1000, false); cx = old; return c2.toDataURL("image/png"); };
+const TEAM_CARDS = [
+  { name: "J3", hp: 250, type: "⚡", art: "dragon", artColor: "#2ec4d6", title: "Chart Goblin",
+    hits: [["Ship It At 2AM", 60], ["Break-Even Button", 40], ["One More Feature", 30]],
+    specials: [["Aura Farm", 150, "Your opponent has to download Tradovex. Gain 100 aura."], ["Payout Flex", 130, "Show your $500K+ in payouts. Opponent loses 30 aura."], ["Stop Before Entry", 120, "Set your stop and target before you click. Opponent is confused by discipline."]],
+    flavor: ["Built a whole website at 2am instead of taking a trade.", "Has more payout certificates than hobbies.", "Says \u201cone quick fix\u201d and ships 40 updates."] },
+  { name: "Char", hp: 70, type: "🔥", art: "frog", artColor: "#ff6a3d", title: "Bagholder",
+    hits: [["Aura Loss", 10], ["Revenge Trade", 30], ["Big Char Energy", 50]],
+    specials: [["Sell The Bottom", 90, "Lose 50 aura. Price reverses the second you click. Worth it."], ["YouTube Recap", 80, "Explain the loss like it was the plan all along."], ["Double Down", 110, "Flip a coin. If tails, flip it again. Keep going."]],
+    flavor: ["Bought the dip. It kept dipping.", "Trades live on Discord. Chat trades against him.", "Every red day is \u201cdata\u201d."] },
+  { name: "TG", hp: 180, type: "💎", art: "penguin", artColor: "#4a7dff", title: "Swing Lord",
+    hits: [["Swingers Club", 70], ["Power Hour", 60], ["Sunday Outlook", 40]],
+    specials: [["Hold Too Long", 130, "Turn a +3R winner into a break-even. Refuse to take profit. Call it conviction."], ["Called It", 120, "Predict the whole week. Be right on Monday only."], ["Diamond Flippers", 140, "Your opponent can't close their position this turn. Neither can you."]],
+    flavor: ["His take profit is set for next quarter.", "Has a cap for every market condition.", "Calls it a swing trade when it goes red."] },
+  { name: "Brodie", hp: 90, type: "🌑", art: "dragon", artColor: "#9b5cff", title: "Card Collector",
+    hits: [["Rip One More Pack", 20], ["Asia Open Grind", 50], ["Night Shift", 40]],
+    specials: [["Chase The Pull", 110, "Spend your whole payout on Pokémon cards. Flip a coin. If tails, it's a common."], ["Graded 10", 130, "Heal 40. Your opponent has to admire the slab."], ["Sleep Through London", 90, "Skip your opponent's next session. And yours."]],
+    flavor: ["Has more in graded cards than in his trading account.", "Trades Asia, sleeps never.", "Opened 12 packs during one trade."] },
+  { name: "ItalianStallion", hp: 150, type: "🍃", art: "frog", artColor: "#3fbf6f", title: "Translator Needed",
+    hits: [["Mamma Mia", 40], ["Che Bello", 50], ["Espresso Scalp", 30]],
+    specials: [["Switch To Italian", 120, "Explain the whole setup in Italian. Chat understands nothing. The trade still hits."], ["Big Gains Club", 90, "Call it a big gain. It was 4 ticks."], ["Hand Gestures", 100, "Your opponent can't hear you, but they get the point."]],
+    flavor: ["Half the stream needs subtitles.", "Every candle is \u201cbellissimo\u201d.", "Speaks with his hands, trades with his heart."] },
+];
+function teamCardsFor(seed) {
+  const pick = TEAM_CARDS.map((c, i) => [rnd(seed * 3.7 + i * 11.3), c]).sort((a, b) => a[0] - b[0]).slice(0, 2);
+  return pick.map(([, c], i) => { const r = (k) => rnd(seed * 5.1 + i * 17 + k * 2.3);
+    const h = c.hits[Math.floor(r(1) * c.hits.length)], sp = c.specials[Math.floor(r(2) * c.specials.length)];
+    return { n: 9000 + i, name: c.name, hp: c.hp, type: c.type, art: c.art, artColor: c.artColor, title: c.title, team: true,
+      moves: [[h[0], h[1], ""], [sp[0], sp[1], sp[2]]], flavor: c.flavor[Math.floor(r(3) * c.flavor.length)] }; });
+}
 let logoSprite = null;
 function SPRITE_LOGO() { if (logoSprite) return logoSprite; const c2 = document.createElement("canvas"); c2.width = c2.height = 128; const g = c2.getContext("2d");
   g.fillStyle = "#000"; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
@@ -460,8 +489,10 @@ function drawPack(c, th, t, live, tt) {
   $("lb").hidden = true; $("wn").hidden = true;
   const bg = cx.createRadialGradient(W / 2, H * .45, 10, W / 2, H * .5, Math.max(W, H) * .75); bg.addColorStop(0, shade(th.water[0], -.2)); bg.addColorStop(1, th.sky[0]); cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
   particles(th, 0, 1);
-  const K = Math.min(ducks.length, 8), cw = Math.min(W * .3, H * .58 / 1.4), px = W / 2, py = H * .5;
+  const K = Math.min(ducks.length, 6), cw = Math.min(W * .3, H * .58 / 1.4), px = W / 2, py = H * .5;
   const cards = live && finish ? finish.slice(0, K).reverse().map((n) => byNum.get(n)).filter(Boolean) : [];
+  if (cards.length) { const seed = finish[0] + ((S && S.run) || 1) * 101; const tc = teamCardsFor(seed);
+    tc.forEach((c2, i) => { const pos = 1 + Math.floor(rnd(seed * 7.7 + i * 3.1) * Math.max(1, cards.length - 1)); cards.splice(Math.min(pos + i, cards.length - 1), 0, c2); }); }
   // the pack: sealed, shaking during the countdown, torn open at the start
   const opened = live && t >= 0, tear = opened ? Math.min(1, t / .8) : 0, packA = opened ? Math.max(0, 1 - (t - .8) / .8) : 1;
   if (packA > 0) {
@@ -475,20 +506,20 @@ function drawPack(c, th, t, live, tt) {
     cx.drawImage(SPRITE_LOGO(), x + pw * .25, y + ph * .2, pw * .5, pw * .5);
     cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.font = `900 italic ${pw * .13}px Archivo,Arial`; cx.fillText("TAC CARDS", x + pw / 2, y + ph * .66);
     cx.font = `800 ${pw * .055}px Barlow,Arial`; cx.fillStyle = "#c7cbd0"; cx.fillText("DEGEN EDITION · 2026", x + pw / 2, y + ph * .73);
-    cx.font = `700 ${pw * .05}px Barlow,Arial`; cx.fillText(`${K} CARDS · 1 SECRET RARE`, x + pw / 2, y + ph * .86);
+    cx.font = `700 ${pw * .05}px Barlow,Arial`; cx.fillText(`${K + 2} CARDS · 2 TEAM HOLOS · 1 SECRET RARE`, x + pw / 2, y + ph * .86);
     cx.restore();
   }
   if (!opened) return;
   // cards come out one by one; earlier ones slide into a row along the bottom
-  const thumbW = Math.min(W / (K + 1) * .8, H * .2 / 1.4);
+  const thumbW = Math.min(W / (cards.length + 1) * .8, H * .2 / 1.4); const Kc = cards.length;
   cards.forEach((d, k) => {
     const t0 = 1.6 + k * CARD, last = k === cards.length - 1; if (t < t0) return;
     const u = Math.min(1, (t - t0) / .5), flip = Math.min(1, Math.max(0, (t - t0 - .35) / .35)), leave = last ? 0 : Math.min(1, Math.max(0, (t - t0 - CARD + .4) / .4));
-    const big = last ? cw * 1.12 : cw, tx = W / 2 - (K - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
+    const big = last ? cw * 1.12 : cw, tx = W / 2 - (Kc - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
     const w = big + (thumbW - big) * leave, x = px - w / 2 + (tx - thumbW / 2 - (px - w / 2)) * leave, y = (py - w * .7) + (1 - u) * H * .35 + (ty - (py - w * .7)) * leave;
     cx.save(); cx.globalAlpha = u; const sx = Math.abs(Math.cos(flip * Math.PI)) || .02; cx.translate(x + w / 2, 0); cx.scale(sx, 1); cx.translate(-(x + w / 2), 0);
-    drawCard(d, x, y, w, last && flip > .5, c, tt, flip < .5); cx.restore();
-    if (last && flip >= 1) { cx.fillStyle = "#ffd23f"; cx.textAlign = "center"; cx.font = `900 italic ${Math.round(cw * .1)}px Archivo,Arial`; cx.fillText("✨ SECRET RARE ✨", W / 2, y - cw * .05); }
+    drawCard(d, x, y, w, (last || d.team) && flip > .5, c, tt, flip < .5); cx.restore();
+    if ((last || d.team) && flip >= 1 && !leave) { cx.fillStyle = last ? "#ffd23f" : "#7fe3ff"; cx.textAlign = "center"; cx.font = `900 italic ${Math.round(cw * (last ? .1 : .085))}px Archivo,Arial`; cx.fillText(last ? "✨ SECRET RARE ✨" : "✨ TEAM HOLO PULL ✨", W / 2, y - cw * .05); }
     if (me && me.num === d.n && flip >= 1 && !leave) { cx.fillStyle = "#d7262f"; cx.fillRect(x, y + w * 1.4 + 6, w, 24); cx.fillStyle = "#fff"; cx.font = "800 14px Barlow,Arial"; cx.textAlign = "center"; cx.fillText("THAT'S YOUR CARD!", x + w / 2, y + w * 1.4 + 23); }
   });
 }
