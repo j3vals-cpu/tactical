@@ -3,6 +3,7 @@
 //   { pass, action: "save", data, post: { schedule, deals, everyone }, who } -> saves the site, posts to Discord
 //   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
 const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
+const { schedulePng } = require("./_card.js");
 
 // How the posts appear in Discord: as "Tactical Capital" with the TAC logo, whatever the webhook was named.
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
@@ -12,18 +13,16 @@ const lineFor = (s) => s.off
   : `**${s.t}** ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
 
 function scheduleMsg(d, everyone) {
-  const fields = d.days.filter((x) => x.s.length).map((x) => ({ name: x.d, value: x.s.map(lineFor).join("\n").slice(0, 1000), inline: false }));
   return {
     ...BOT,
     content: everyone ? "@everyone" : "",
     allowed_mentions: { parse: everyone ? ["everyone"] : [] },
     embeds: [{
-      title: `📅 Stream schedule${d.week ? ` · ${d.week}` : ""}`,
+      title: `📅 Live stream schedule${d.week ? ` · ${d.week}` : ""}`,
       url: `${SITE}/#schedule`,
-      description: d.note || "",
+      description: `All times EST. Deals with code **${d.code}** at tacticalcapital.io`,
       color: 0xc7cbd0,
-      fields,
-      footer: { text: "tacticalcapital.io" },
+      image: { url: "attachment://schedule.png" },
     }],
   };
 }
@@ -44,8 +43,15 @@ function dealsMsg(d, everyone) {
   };
 }
 
-async function post(hook, body) {
-  const r = await fetch(`${hook}?wait=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post(hook, body, png) {
+  let init;
+  if (png) {
+    const form = new FormData();
+    form.append("payload_json", JSON.stringify({ ...body, attachments: [{ id: 0, filename: "schedule.png" }] }));
+    form.append("files[0]", new Blob([png], { type: "image/png" }), "schedule.png");
+    init = { method: "POST", body: form };
+  } else init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(`${hook}?wait=true`, init);
   if (!r.ok) throw new Error(r.status === 404 ? "That Discord webhook was deleted. Paste a new one in Settings." : `Discord said ${r.status}`);
 }
 
@@ -72,7 +78,10 @@ module.exports = async (req, res) => {
       for (const [k, make] of [["schedule", scheduleMsg], ["deals", dealsMsg]]) {
         if (!p[k]) continue;
         if (!out.hooks[k]) { errors.push(`No Discord channel set for ${k}. Add it in Settings.`); continue; }
-        try { await post(out.hooks[k], make(data, !!p.everyone)); posted.push(k); } catch (e) { errors.push(`${k}: ${e.message}`); }
+        try {
+          const png = k === "schedule" ? Buffer.from(await schedulePng(data)) : null;
+          await post(out.hooks[k], make(data, !!p.everyone), png); posted.push(k);
+        } catch (e) { errors.push(`${k}: ${e.message}`); }
       }
       return send(res, 200, { ok: true, posted, errors });
     }

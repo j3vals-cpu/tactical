@@ -77,6 +77,8 @@ button:disabled{opacity:.5;cursor:default}
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
 <h2 class="big">Discord</h2>
+<p class="hint">This picture is what gets posted with the schedule. It updates after each save.</p>
+<img id="prev" alt="Schedule picture for Discord" style="display:block;width:100%;border:1px solid var(--ln);margin-bottom:18px;background:#121315;aspect-ratio:16/9">
 <p class="hint">Paste a webhook for each channel: in Discord, Edit channel → Integrations → Webhooks → New webhook → Copy webhook URL. Leave blank to keep the current one.</p>
 <div class="row2"><div><label for="hs">Schedule channel webhook <span class="st" id="hss"></span></label><input id="hs" placeholder="https://discord.com/api/webhooks/…"></div>
 <div><label for="hd">Deals channel webhook <span class="st" id="hds"></span></label><input id="hd" placeholder="https://discord.com/api/webhooks/…"></div></div>
@@ -108,7 +110,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"]]){$(
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -164,7 +166,7 @@ $("save").onclick=async()=>{
   $("save").disabled=true;m.className="msg";m.textContent="Saving…";
   try{
     const j=await api({action:"save",data,who:localStorage.getItem("tacWho")||"",post:{schedule:$("ps").checked,deals:$("pd").checked,everyone:$("pe").checked}});
-    S=data;
+    S=data;$("prev").src="/api/schedule-image?w=1280&t="+Date.now();
     const bits=["Site updated"];if(j.posted.length)bits.push("posted "+j.posted.join(" and ")+" to Discord");
     m.className="msg "+(j.errors.length?"bad":"ok");m.textContent=bits.join(", ")+"."+(j.errors.length?" "+j.errors.join(" "):"");
   }catch(e){m.className="msg bad";m.textContent=e.message}
