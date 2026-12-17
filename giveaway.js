@@ -104,7 +104,7 @@ const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 1
 const sprites = new Map(); let customImg = null, customSrc = "";
 function sprite(kind, col) {
   const key = kind + col; if (sprites.has(key)) return sprites.get(key);
-  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.scale(2, 2);
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.scale(4, 4);
   const dark = shade(col, -.25), P = (f) => { g.beginPath(); f(); g.fill(); };
   g.fillStyle = "rgba(0,0,0,.25)"; P(() => g.ellipse(32, 53, 24, 5, 0, 0, 7));
   if (kind === "duck") {
@@ -148,7 +148,7 @@ function drawRacer(c, d, x, y, s) {
 }
 
 // ---------- canvas ----------
-const cv = $("cv"), cx = cv.getContext("2d"); let W = 0, H = 0, dpr = 1;
+const cv = $("cv"); let cx = cv.getContext("2d"); let W = 0, H = 0, dpr = 1;
 function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
 new ResizeObserver(size).observe($("stage")); size();
 const parts = Array.from({ length: 80 }, (_, i) => ({ x: rnd(i * 9.1), y: rnd(i * 4.3), s: .5 + rnd(i * 2.2) * 1.6, v: .02 + rnd(i * 7.7) * .04 }));
@@ -399,38 +399,42 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   cx.save(); cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = w * .08; cx.shadowOffsetY = w * .03;
   if (back) { rr(x, y, w, h, r); cx.fillStyle = "#14161a"; cx.fill(); cx.shadowColor = "transparent"; cx.lineWidth = w * .04; cx.strokeStyle = "#c7cbd0"; cx.stroke();
     cx.drawImage(SPRITE_LOGO(), x + w * .2, y + h / 2 - w * .3, w * .6, w * .6); cx.restore(); return; }
-  const [ti, tc] = TYPES[Math.floor(rnd(sd) * TYPES.length)];
+  const [ti, tc] = d.type ? TYPES.find((x) => x[0] === d.type) || TYPES[0] : TYPES[Math.floor(rnd(sd) * TYPES.length)];
   rr(x, y, w, h, r); cx.fillStyle = holo ? "#f3d36a" : "#e8e2c8"; cx.fill(); cx.shadowColor = "transparent";
   rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); cx.fillStyle = g; cx.fill();
   // name and HP
   cx.fillStyle = "#111"; cx.textAlign = "left"; cx.font = `800 ${w * .075}px Barlow,Arial`; cx.fillText(d.name.slice(0, 16), x + w * .08, y + w * .14);
-  cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
+  cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${d.hp || 60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
   // art window
   const ax = x + w * .08, ay = y + w * .19, aw = w * .84, ah = w * .56;
   rr(ax, ay, aw, ah, 4); const ag = cx.createRadialGradient(ax + aw / 2, ay + ah / 2, 2, ax + aw / 2, ay + ah / 2, aw * .7); ag.addColorStop(0, "#fff"); ag.addColorStop(1, shade(tc, -.1)); cx.fillStyle = ag; cx.fill();
   cx.lineWidth = w * .015; cx.strokeStyle = "#b8a25a"; cx.stroke();
-  cx.drawImage(sprite(["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors })) ), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
-  cx.fillStyle = "#333"; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`No. ${String(d.n).padStart(3, "0")}  ·  Certified ${["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
+  cx.drawImage(sprite(d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors })) ), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
+  cx.fillStyle = "#333"; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`No. ${String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
   // two moves
   const m1 = MOVES[Math.floor(rnd(sd * 5) * MOVES.length)], m2 = MOVES[Math.floor(rnd(sd * 6 + 1) * MOVES.length)], fx = FX[Math.floor(rnd(sd * 7) * FX.length)];
   let my = ay + ah + w * .14; cx.textAlign = "left";
-  for (const [m, dmg, txt] of [[m1, (1 + Math.floor(rnd(sd * 8) * 6)) * 10, ""], [m2 === m1 ? "Panic Sell" : m2, (5 + Math.floor(rnd(sd * 9) * 10)) * 10, fx]]) {
-    cx.fillStyle = "#111"; cx.font = `800 ${w * .068}px Barlow,Arial`; cx.fillText(ti.repeat(txt ? 2 : 1) + " " + m, x + w * .08, my);
+  for (const [m, dmg, txt] of d.moves || [[m1, (1 + Math.floor(rnd(sd * 8) * 6)) * 10, ""], [m2 === m1 ? "Panic Sell" : m2, (5 + Math.floor(rnd(sd * 9) * 10)) * 10, fx]]) {
+    cx.fillStyle = "#111"; let fs = w * .068; cx.font = `800 ${fs}px Barlow,Arial`; const label = ti.repeat(txt ? 2 : 1) + " " + m;
+    while (cx.measureText(label).width > w * .66 && fs > w * .045) { fs -= .5; cx.font = `800 ${fs}px Barlow,Arial`; }
+    cx.fillText(label, x + w * .08, my); cx.font = `800 ${w * .068}px Barlow,Arial`;
     cx.textAlign = "right"; cx.fillText(dmg + (txt ? "+" : ""), x + w * .92, my); cx.textAlign = "left";
     if (txt) { cx.font = `500 ${w * .042}px Barlow,Arial`; cx.fillStyle = "#222"; wrapText(txt, x + w * .08, my + w * .06, w * .84, w * .05); my += w * .1; }
     my += w * .11;
   }
-  cx.fillStyle = "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
+  cx.fillStyle = "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
   cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = "#555"; cx.fillText(holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
   if (holo) { // rainbow foil that moves
     cx.save(); rr(x, y, w, h, r); cx.clip(); cx.globalCompositeOperation = "overlay";
     const sh = (tt * .35) % 2 - .5, hg = cx.createLinearGradient(x + w * sh - w, y, x + w * sh + w, y + h);
     ["#ff4a54", "#ffd23f", "#5bd15b", "#2ec4d6", "#9b5cff", "#ff5fb0", "#ff4a54"].forEach((col, i, a) => hg.addColorStop(i / (a.length - 1), col)); cx.fillStyle = hg; cx.globalAlpha = .55; cx.fillRect(x, y, w, h);
-    cx.globalCompositeOperation = "lighter"; cx.globalAlpha = 1; for (let k = 0; k < 14; k++) { const px = x + rnd(k * 3.1) * w, py = y + rnd(k * 5.3) * h, a = Math.max(0, Math.sin(tt * 3 + k)); cx.fillStyle = `rgba(255,255,255,${a * .9})`; cx.beginPath(); cx.arc(px, py, w * .012 * (1 + a), 0, 7); cx.fill(); }
+    cx.globalCompositeOperation = "lighter"; cx.globalAlpha = 1; for (let k = 0; k < 14; k++) { const px = x + rnd(k * 3.1) * w, py = y + w * .2 + rnd(k * 5.3) * w * .55, a = Math.max(0, Math.sin(tt * 3 + k)); cx.fillStyle = `rgba(255,255,255,${a * .9})`; cx.beginPath(); cx.arc(px, py, w * .012 * (1 + a), 0, 7); cx.fill(); }
     cx.restore();
   }
   cx.restore();
 }
+window.TAC_card = (d, w, holo) => { const pad = w * .12, c2 = document.createElement("canvas"); c2.width = (w + pad * 2) * 2; c2.height = (w * 1.4 + pad * 2) * 2;
+  const old = cx; cx = c2.getContext("2d"); cx.scale(2, 2); drawCard(d, pad, pad, w, holo, cfg(), performance.now() / 1000, false); cx = old; return c2.toDataURL("image/png"); };
 let logoSprite = null;
 function SPRITE_LOGO() { if (logoSprite) return logoSprite; const c2 = document.createElement("canvas"); c2.width = c2.height = 128; const g = c2.getContext("2d");
   g.fillStyle = "#000"; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
