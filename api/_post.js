@@ -108,16 +108,14 @@ function scheduleEmbed(d, now = Date.now()) {
     const first = g.items[0].d, last = g.items[g.items.length - 1].d;
     for (const x of g.items.slice(1)) for (const s of x.s) if (!s.off) times(s, x.d);
     const value = g.items[0].s.map((s) => {
-      if (s.off) return `~~${s.n}~~\n*${s.note || "No stream"}*`;
+      if (s.off) return `~~${s.n}~~ · *${s.note || "No stream"}*`;
       const t = times(s, first);
-      const when = t ? `<t:${t[0]}:t> – <t:${t[1]}:t>` : s.t;
+      const when = t ? `<t:${t[0]}:t> – <t:${t[1]}:t>` : `\`${s.t}\``;
       const isLive = t && nowS >= t[0] && nowS < t[1];
-      return `${icon(s.n)} **${s.n}**${isLive ? " 🔴" : ""}\n${when}${s.who && s.who.length ? `\n*${s.who.join(" · ")}*` : ""}`;
-    }).join("\n\n");
-    return { name: g.items.length > 1 ? `${SHORT[first]} – ${SHORT[last]}` : first, value: value.slice(0, 1024), inline: true };
+      return `${icon(s.n)} **${s.n}** · ${when}${s.who && s.who.length ? ` · *${s.who.join(", ")}*` : ""}${isLive ? "  🔴 **LIVE**" : ""}`;
+    }).join("\n");
+    return { name: g.items.length > 1 ? `${SHORT[first]} – ${SHORT[last]}` : first, value: value.slice(0, 1024), inline: false };
   });
-  // keep the grid even: three cards a row
-  while (fields.length % 3) fields.push({ name: "\u200b", value: "\u200b", inline: true });
   const top = live.length ? `🔴 **LIVE NOW: ${live.join(" & ")}** · [watch](${SITE}/#schedule)` : next ? `⏭️ Next up: **${next.n}** <t:${next.a}:R>` : "";
   return {
     author: { name: "TACTICAL CAPITAL", icon_url: LOGO, url: SITE },
