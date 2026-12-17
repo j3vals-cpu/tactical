@@ -4,7 +4,7 @@
 //   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
 const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
 const { schedulePng } = require("./_card.js");
-const { scheduleContent } = require("./_post.js");
+const { scheduleEmbed } = require("./_post.js");
 
 // How the posts appear in Discord: as "Tactical Capital" with the TAC logo, whatever the webhook was named.
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
@@ -17,8 +17,9 @@ const lineFor = (s) => s.off
 function scheduleMsg(d, everyone) {
   return {
     ...BOT,
-    content: (everyone ? "@everyone\n" : "") + scheduleContent(d),
+    content: everyone ? "@everyone" : "",
     allowed_mentions: { parse: everyone ? ["everyone"] : [] },
+    embeds: [scheduleEmbed(d)],
   };
 }
 
