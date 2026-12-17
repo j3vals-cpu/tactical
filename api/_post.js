@@ -90,40 +90,29 @@ function scheduleEmbed(d, now = Date.now()) {
   const nowS = Math.floor(now / 1000);
   const days = (d.days || []).filter((x) => x.s && x.s.length);
   let next = null; const live = [];
-  const times = (s, day) => {
-    const r = range(s.t); if (!r) return null;
-    const dt = dateFor(day, now); const a = nyToUnix(dt.y, dt.mo, dt.d, r[0]), b = nyToUnix(dt.y, dt.mo, dt.d, r[1]);
-    if (nowS >= a && nowS < b) live.push(s.n);
-    if (a > nowS && (!next || a < next.a)) next = { a, n: s.n };
-    return [a, b];
-  };
-  const key = (x) => JSON.stringify(x.s);
-  const groups = [];
+  const lines = [];
   for (const x of days) {
-    const g = groups[groups.length - 1];
-    if (g && key(g.items[0]) === key(x) && DAYS.indexOf(x.d) === DAYS.indexOf(g.items[g.items.length - 1].d) + 1) g.items.push(x);
-    else groups.push({ items: [x] });
+    lines.push(`## ${x.d}`);
+    for (const s of x.s) {
+      if (s.off) { lines.push(`~~${s.n}~~ · *${s.note || "No stream"}*`); continue; }
+      const r = range(s.t); let when = `\`${s.t}\``, on = false;
+      if (r) {
+        const dt = dateFor(x.d, now), a = nyToUnix(dt.y, dt.mo, dt.d, r[0]), b = nyToUnix(dt.y, dt.mo, dt.d, r[1]);
+        on = nowS >= a && nowS < b; if (on) live.push(s.n);
+        if (a > nowS && (!next || a < next.a)) next = { a, n: s.n };
+        when = `<t:${a}:t> – <t:${b}:t>`;
+      }
+      lines.push(`${icon(s.n)} **${s.n}** · ${when}${s.who && s.who.length ? ` · *${s.who.join(", ")}*` : ""}${on ? "  🔴 **LIVE**" : ""}`);
+    }
   }
-  const fields = groups.map((g) => {
-    const first = g.items[0].d, last = g.items[g.items.length - 1].d;
-    for (const x of g.items.slice(1)) for (const s of x.s) if (!s.off) times(s, x.d);
-    const value = g.items[0].s.map((s) => {
-      if (s.off) return `~~${s.n}~~ · *${s.note || "No stream"}*`;
-      const t = times(s, first);
-      const when = t ? `<t:${t[0]}:t> – <t:${t[1]}:t>` : `\`${s.t}\``;
-      const isLive = t && nowS >= t[0] && nowS < t[1];
-      return `${icon(s.n)} **${s.n}** · ${when}${s.who && s.who.length ? ` · *${s.who.join(", ")}*` : ""}${isLive ? "  🔴 **LIVE**" : ""}`;
-    }).join("\n");
-    return { name: g.items.length > 1 ? `${SHORT[first]} – ${SHORT[last]}` : first, value: value.slice(0, 1024), inline: false };
-  });
   const top = live.length ? `🔴 **LIVE NOW: ${live.join(" & ")}** · [watch](${SITE}/#schedule)` : next ? `⏭️ Next up: **${next.n}** <t:${next.a}:R>` : "";
+  const desc = [top, "*Times show in your own time zone.*", ...lines].filter(Boolean).join("\n");
   return {
     author: { name: "TACTICAL CAPITAL", icon_url: LOGO, url: SITE },
     title: `📡 This week's live streams${d.week ? ` · ${d.week}` : ""}`,
     url: `${SITE}/#schedule`,
-    description: [top, "*Times show in your own time zone.*"].filter(Boolean).join("\n"),
+    description: desc.slice(0, 4000),
     color: 0xe0303a,
-    fields,
     image: { url: "attachment://schedule.png" },
     footer: { text: "tacticalcapital.io · schedule may change", icon_url: LOGO },
     timestamp: new Date(now).toISOString(),
