@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:default}
 .slot{display:grid;grid-template-columns:130px 150px 1fr 110px 34px;gap:8px;align-items:center;margin-bottom:8px}
 .slot .off{display:flex;align-items:center;gap:6px;font-size:14px;color:#c9ccd0;font-weight:600}
 .slot .off input{width:18px;height:18px}
-.deal{display:grid;grid-template-columns:100px 1fr 70px 1.4fr 1.2fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.deal{display:grid;grid-template-columns:96px 1fr 64px 1.3fr 1.1fr .9fr auto;gap:8px;align-items:center;margin-bottom:8px}
 .mv{display:flex;gap:4px}
 .colh{display:grid;gap:8px;font-size:12px;color:var(--mut);font-weight:700;margin-bottom:4px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,11,12,.97);border-top:1px solid var(--ln);padding:12px max(4vw,16px);z-index:6}
@@ -50,7 +50,7 @@ button:disabled{opacity:.5;cursor:default}
 .st{font-size:14px;font-weight:700;color:var(--mut)}.st.on{color:var(--ok)}
 @media(max-width:760px){
 .slot{grid-template-columns:1fr 1fr;}.slot .who{grid-column:1/-1}.slot .off{grid-column:1/2}
-.deal{grid-template-columns:1fr 1fr}.deal .w,.deal .u{grid-column:1/-1}.colh{display:none}.row2{grid-template-columns:1fr}
+.deal{grid-template-columns:1fr 1fr}.deal .w,.deal .u,.deal .l{grid-column:1/-1}.colh{display:none}.row2{grid-template-columns:1fr}
 }
 </style></head><body>
 
@@ -72,7 +72,7 @@ button:disabled{opacity:.5;cursor:default}
 <h2 class="big">Deals</h2>
 <p class="hint">Tradovex is always shown last in the deals on the site, you don't need to add it here.</p>
 <div class="row2" style="margin-bottom:16px"><div><label for="code">Discount code</label><input id="code"></div></div>
-<div class="colh deal"><span>Market</span><span>Firm</span><span>% off</span><span>Details</span><span>Link (https://)</span><span></span></div>
+<div class="colh deal"><span>Market</span><span>Firm</span><span>% off</span><span>Details</span><span>Link (https://)</span><span>Logo (website)</span><span></span></div>
 <div id="deals"></div>
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
@@ -129,8 +129,8 @@ function slotEl(s){
   return r;
 }
 function dealEl(d){
-  d=d||{m:"Futures",n:"",o:"",w:"",u:""};
-  const r=el(`<div class="deal"><select class="m"><option>Futures</option><option>Perps</option><option>Crypto</option><option>Forex</option><option>Tool</option></select><input class="n" placeholder="Firm name" value="${esc(d.n)}"><input class="o" placeholder="35" value="${esc(d.o)}" inputmode="numeric"><input class="w" placeholder="What it covers" value="${esc(d.w)}"><input class="u" placeholder="https://…" value="${esc(d.u)}"><span class="mv"><button class="x up" type="button" title="Move up">↑</button><button class="x dn" type="button" title="Move down">↓</button><button class="x rm" type="button" title="Remove">✕</button></span></div>`);
+  d=d||{m:"Futures",n:"",o:"",w:"",u:"",l:""};
+  const r=el(`<div class="deal"><select class="m"><option>Futures</option><option>Perps</option><option>Crypto</option><option>Forex</option><option>Tool</option></select><input class="n" placeholder="Firm name" value="${esc(d.n)}"><input class="o" placeholder="35" value="${esc(d.o)}" inputmode="numeric"><input class="w" placeholder="What it covers" value="${esc(d.w)}"><input class="u" placeholder="https://…" value="${esc(d.u)}"><input class="l" placeholder="lucidtrading.com" value="${esc(d.l||"")}" title="Their website (we fetch the logo), or a direct link to a logo image"><span class="mv"><button class="x up" type="button" title="Move up">↑</button><button class="x dn" type="button" title="Move down">↓</button><button class="x rm" type="button" title="Remove">✕</button></span></div>`);
   const sel=r.querySelector(".m");if(![...sel.options].some(o=>o.text===d.m))sel.add(new Option(d.m));sel.value=d.m;
   r.querySelector(".rm").onclick=()=>r.remove();
   r.querySelector(".up").onclick=()=>{const p=r.previousElementSibling;if(p)r.parentNode.insertBefore(r,p)};
@@ -155,7 +155,7 @@ function collect(){
   const days=[...document.querySelectorAll(".day")].map(c=>({d:c.dataset.d,s:[...c.querySelectorAll(".slot")].map(r=>{
     const off=r.querySelector(".off input").checked,t=r.querySelector(".t").value,n=r.querySelector(".n").value,w=r.querySelector(".who").value;
     return off?{t,n,off:true,note:w}:{t,n,who:w.split(",").map(x=>x.trim()).filter(Boolean)}}).filter(s=>s.t||s.n)})).filter(d=>d.s.length);
-  const deals=[...document.querySelectorAll("#deals .deal")].map(r=>({m:r.querySelector(".m").value,n:r.querySelector(".n").value.trim(),o:r.querySelector(".o").value.replace(/%/g,"").trim(),w:r.querySelector(".w").value.trim(),u:r.querySelector(".u").value.trim()})).filter(d=>d.n);
+  const deals=[...document.querySelectorAll("#deals .deal")].map(r=>({m:r.querySelector(".m").value,n:r.querySelector(".n").value.trim(),o:r.querySelector(".o").value.replace(/%/g,"").trim(),w:r.querySelector(".w").value.trim(),u:r.querySelector(".u").value.trim(),l:r.querySelector(".l").value.trim()})).filter(d=>d.n);
   const bad=deals.find(d=>d.u&&!/^https:\/\//i.test(d.u));
   if(bad)throw new Error(`The link for ${bad.n} needs to start with https://`);
   return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",days,deals};

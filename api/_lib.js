@@ -48,7 +48,7 @@ function clean(d) {
         : { t: str(s && s.t, 30), n: str(s && s.n, 40), who: (Array.isArray(s && s.who) ? s.who : String((s && s.who) || "").split(",")).map((w) => str(w, 30)).filter(Boolean).slice(0, 8) }),
     })),
     deals: (Array.isArray(d.deals) ? d.deals : []).slice(0, 20).map((x) => ({
-      m: str(x && x.m, 20), n: str(x && x.n, 40), o: str(x && x.o, 6), w: str(x && x.w, 140), u: url(x && x.u),
+      m: str(x && x.m, 20), n: str(x && x.n, 40), o: str(x && x.o, 6), w: str(x && x.w, 140), u: url(x && x.u), l: str(x && x.l, 300).replace(/^http:/i, "https:"),
     })).filter((x) => x.n),
   };
 }

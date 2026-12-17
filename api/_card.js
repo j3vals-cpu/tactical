@@ -29,7 +29,7 @@ const INK = "#F4F5F6", MUT = "#A9AFB6", DIM = "#5c636b", LINE = "#2c3036";
 const SILVER = "linear-gradient(180deg,#F4F5F6 0%,#A6ACB3 55%,#D9DCE0 100%)";
 const skew = (deg) => ({ transform: `skewX(${deg}deg)` });
 
-function tree(d) {
+function tree(d, logos = {}) {
   const days = (d.days || []).filter((x) => x.s && x.s.length);
   const many = days.length > 6;
   const deals = (d.deals || []).slice(0, 8);
@@ -63,7 +63,9 @@ function tree(d) {
         txt({ fontFamily: "Inter", fontWeight: 800, fontSize: 15, letterSpacing: 3, color: MUT }, "PARTNER DEALS  ·  USE CODE"),
         txt({ fontFamily: "AB", fontSize: 26, color: "#0b0c0e", backgroundImage: "linear-gradient(180deg,#F4F5F6,#C3C8CE)", padding: "2px 16px", marginLeft: 14, letterSpacing: 2, ...skew(-10) }, code)),
       ...deals.map((x) => h("div", { justifyContent: "space-between", alignItems: "center", borderBottom: `1px solid ${LINE}`, height: deals.length > 6 ? 40 : 49 },
-        txt({ fontFamily: "Inter", fontWeight: 600, fontSize: 23, color: INK }, x.n),
+        h("div", { alignItems: "center" },
+          logos[x.n] ? { type: "img", props: { src: logos[x.n], width: 28, height: 28, style: { borderRadius: 6, marginRight: 12 } } } : null,
+          txt({ fontFamily: "Inter", fontWeight: 600, fontSize: 23, color: INK }, x.n)),
         txt({ fontFamily: "Inter", fontWeight: 800, fontSize: 23, color: INK }, `${x.o}% off`)))));
 
   const right = h("div", { flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: "column", height: "100%", overflow: "hidden" },
@@ -80,10 +82,34 @@ function tree(d) {
     backgroundImage: "radial-gradient(90% 55% at 85% 0%, #1b1e23 0%, #0b0c0e 60%, #08090a 100%)", gap: 75 }, left, right);
 }
 
+// Each firm's logo (from its website), fetched once per render; a slow or missing one is just left out.
+function logoUrl(x) {
+  let l = String(x.l || "").trim(), d = "";
+  if (/^https:\/\/.+\.(png|jpe?g)(\?|$)/i.test(l)) return l;
+  d = l.replace(/^https?:\/\//i, "").split("/")[0];
+  if (!d && x.u) { try { d = new URL(x.u).hostname; } catch {} }
+  d = d.replace(/^www\.|^next\./i, "");
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(d) ? `https://www.google.com/s2/favicons?domain=${d}&sz=128` : "";
+}
+async function fetchLogos(deals) {
+  const out = {};
+  await Promise.all((deals || []).slice(0, 8).map(async (x) => {
+    const u = logoUrl(x); if (!u) return;
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(2500) });
+      const t = r.headers.get("content-type") || "";
+      if (!r.ok || !/image\/(png|jpeg)/.test(t)) return;
+      out[x.n] = `data:${t.split(";")[0]};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+    } catch {}
+  }));
+  return out;
+}
+
 async function schedulePng(data, width = 2560) {
   assets();
+  const logos = await fetchLogos((data || {}).deals);
   const { default: satori } = await import("satori");
-  const svg = await satori(tree(data || {}), { width: W, height: H, fonts: FONTS });
+  const svg = await satori(tree(data || {}, logos), { width: W, height: H, fonts: FONTS });
   const { Resvg } = require("@resvg/resvg-js");
   return new Resvg(svg, { fitTo: { mode: "width", value: width }, font: { loadSystemFonts: false } }).render().asPng();
 }
