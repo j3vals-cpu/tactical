@@ -443,7 +443,7 @@ function close(){jp.classList.remove("on");setTimeout(()=>{jp.hidden=true},260);
 jp.addEventListener("click",(e)=>{if(e.target===jp||e.target.closest("[data-x]"))close()});
 addEventListener("keydown",(e)=>{if(e.key==="Escape"&&jp.classList.contains("on"))close()});
 setTimeout(open,700);
-addEventListener("scroll",()=>{if(scrollY>(document.documentElement.scrollHeight-innerHeight)*.45)open()},{passive:true});
+
 $("jpF").addEventListener("submit",async(e)=>{e.preventDefault();const f=e.target,btn=f.querySelector("button"),er=$("jpR");er.textContent="";
  const email=f.email.value.trim();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){er.textContent="That email doesn't look right.";f.email.focus();return}
  btn.disabled=true;btn.textContent="Sending…";
