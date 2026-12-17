@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin · Tactical Capital</title>
-<link rel="icon" href="assets/logo.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,100..125,800..900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +59,7 @@ code{background:#16171a;padding:2px 6px;border-radius:3px;font-size:14px}
 .step h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:20px}
 .step h3 span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f2f2f0;color:#0b0b0c;font-size:15px}
 .chk{display:flex!important;align-items:center;gap:10px;margin:14px 0 0!important;font-size:16px!important}.chk input{width:20px;height:20px}
-.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .games button{height:auto;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ln);background:#121315}
 .games button b{font-size:17px}.games button span{font-weight:500;font-size:14px;color:var(--mut)}
 .games button[aria-pressed=true]{border-color:#f2f2f0;background:#1b1c20}
@@ -111,11 +111,12 @@ input[type=range]{height:30px;padding:0;accent-color:#f2f2f0;background:none;bor
 </div>
 
 <div class="card step"><h3><span>2</span>Pick the game</h3>
-<select id="gG" hidden><option value="race">Race</option><option value="wheel">Spin the wheel</option><option value="rumble">Rumble</option></select>
+<select id="gG" hidden><option value="race">Race</option><option value="wheel">Spin the wheel</option><option value="rumble">Rumble</option><option value="pack">Card pack</option></select>
 <div class="games" id="gPick">
 <button type="button" data-g="race"><b>🏁 Race</b><span>Ducks, dragons and more race to the finish line</span></button>
 <button type="button" data-g="wheel"><b>🎡 Spin the wheel</b><span>Everyone's name on one big wheel</span></button>
 <button type="button" data-g="rumble"><b>🤼 Rumble</b><span>Last one standing, then a 1v1 final</span></button>
+<button type="button" data-g="pack"><b>🃏 Card pack</b><span>Open a pack of entrant cards. The secret rare wins</span></button>
 </div>
 <div class="row2" style="margin-top:14px">
 <div><label for="gT">Look</label><select id="gT"><option value="night">Snowy night</option><option value="day">Sunny</option><option value="lava">Lava</option><option value="ice">Ice</option><option value="space">Space</option></select></div>
@@ -279,9 +280,9 @@ $("loadWins").onclick=()=>loadWins();
 let DR=null;
 async function duck(op,args){const m=$("drMsg");try{const j=await api({action:"duck",op:op||"list",args:args||{}});DR=j;const r=j.race;
   if(!op||op==="list"||op==="reset"||op==="rerun"){$("drT").value=r.title;$("drP").value=r.prize;$("drO").checked=r.open;gFill(r.settings||{})}
-  const started=!!r.started_at;$("drStart").disabled=started;$("gStat").innerHTML=`<span class="${r.open?"on":""}">${r.open?"Entries open":"Entries closed"}</span><span>${j.ducks.length.toLocaleString()} / 1,000 entries</span><span>${({race:"🏁 Race",wheel:"🎡 Wheel",rumble:"🤼 Rumble"})[(r.settings||{}).game||"race"]}</span>${started?`<span class="red">Ran ${new Date(r.started_at).toLocaleTimeString()}: press Run it again or New giveaway</span>`:`<span class="on">Ready to start</span>`}`;$("drCount").textContent=`${j.ducks.length.toLocaleString()} / 1,000 · round ${r.round}${started?" · race ran "+new Date(r.started_at).toLocaleString():""}`;
+  const started=!!r.started_at;$("drStart").disabled=started;$("gStat").innerHTML=`<span class="${r.open?"on":""}">${r.open?"Entries open":"Entries closed"}</span><span>${j.ducks.length.toLocaleString()} / 1,000 entries</span><span>${({race:"🏁 Race",wheel:"🎡 Wheel",rumble:"🤼 Rumble",pack:"🃏 Card pack"})[(r.settings||{}).game||"race"]}</span>${started?`<span class="red">Ran ${new Date(r.started_at).toLocaleTimeString()}: press Run it again or New giveaway</span>`:`<span class="on">Ready to start</span>`}`;$("drCount").textContent=`${j.ducks.length.toLocaleString()} / 1,000 · round ${r.round}${started?" · race ran "+new Date(r.started_at).toLocaleString():""}`;
   $("drTop").innerHTML=r.top?`<div style="border:1px solid #4a3d12;background:#16130a;padding:12px 14px;margin:6px 0"><b>Result</b>${r.top.map((d,i)=>`<div>${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} · <span style="color:var(--mut)">${esc(d.email)}</span></div>`).join("")}</div>`:"";
-  $("drHist").innerHTML=(j.history||[]).length?`<div style="max-height:300px;overflow:auto;border:1px solid var(--ln)">${j.history.map(h=>`<div style="padding:8px 12px;border-bottom:1px solid var(--ln);font-size:14px"><b>${esc(h.title||"")}</b> · ${({wheel:"Wheel",rumble:"Rumble"})[h.game]||"Race"} · round ${h.round}, run ${h.run} · <span style="color:var(--mut)">${h.at?new Date(h.at).toLocaleString():""}</span><br>${(h.top||[]).map((d,i)=>`${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} <span style="color:var(--mut)">${esc(d.email)}</span>`).join(" · ")}</div>`).join("")}</div>`:`<p class="hint" style="margin:0">Results show here after each run.</p>`;
+  $("drHist").innerHTML=(j.history||[]).length?`<div style="max-height:300px;overflow:auto;border:1px solid var(--ln)">${j.history.map(h=>`<div style="padding:8px 12px;border-bottom:1px solid var(--ln);font-size:14px"><b>${esc(h.title||"")}</b> · ${({wheel:"Wheel",rumble:"Rumble",pack:"Card pack"})[h.game]||"Race"} · round ${h.round}, run ${h.run} · <span style="color:var(--mut)">${h.at?new Date(h.at).toLocaleString():""}</span><br>${(h.top||[]).map((d,i)=>`${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} <span style="color:var(--mut)">${esc(d.email)}</span>`).join(" · ")}</div>`).join("")}</div>`:`<p class="hint" style="margin:0">Results show here after each run.</p>`;
   drList();if(op&&op!=="list"){m.className="msg ok";m.textContent={settings:"Saved.",start:"Starting in 10 seconds!",reset:"New giveaway ready. Entries are open.",rerun:"Ready to run again with the same entries. Press Start when you're live.",remove:"Entry removed."}[op]||"Done."}}
   catch(e){m.className="msg bad";m.textContent=e.message}}
 function drList(){if(!DR)return;const q=$("drQ").value.trim().toLowerCase(),l=DR.ducks.filter(d=>!q||d.name.toLowerCase().includes(q)||d.email.includes(q)||String(d.num)===q);const started=!!DR.race.started_at;
