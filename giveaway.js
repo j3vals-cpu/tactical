@@ -32,7 +32,7 @@ const tail = () => 2 + cfg().spread / 100 * 24;
 const FINAL = 7;
 // rumble length: about one knockout every 1.4s (never shorter than the length set in admin, never longer than 3 minutes)
 const rumbleD = (c) => Math.max(c.len, Math.min(180, ((finish || ducks).length - 2) * 1.4));
-const PACK = (n) => Math.min(n || ducks.length, 6) + 2, CARD = 2.3, TEAMD = 4.2;
+const PACK = (n) => Math.min(n || ducks.length, 6) + 2, CARD = 2.3, TEAMD = 4.8;
 const packLastStart = () => 1.6 + (Math.min(ducks.length, 6) - 1) * CARD + 2 * TEAMD;
 const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? packLastStart() + 6 : c.game === "rumble" ? rumbleD(c) + FINAL + 3 : c.len + tail(); };
 const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? packLastStart() + 3.2 : c.game === "rumble" ? rumbleD(c) + FINAL + .8 : c.len + 1.5; };
@@ -415,28 +415,32 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   const h = w * 1.4, r = w * .05, sd = d.n * 7.7;
   cx.save(); cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = w * .08; cx.shadowOffsetY = w * .03;
   if (back) { rr(x, y, w, h, r); cx.fillStyle = "#14161a"; cx.fill(); cx.shadowColor = "transparent"; cx.lineWidth = w * .04;
-    if (d.team) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop((i / 4 + tt * .3) % 1, c3)); cx.strokeStyle = gg; cx.shadowColor = "#ffd23f"; cx.shadowBlur = w * .25; } else cx.strokeStyle = "#c7cbd0"; cx.stroke(); cx.shadowColor = "transparent";
+    if (d.legend) { const gg = cx.createConicGradient(tt * 2, x + w / 2, y + h / 2); ["#ff4a54", "#ffd23f", "#5bd15b", "#2ec4d6", "#b06cff", "#ff4a54"].forEach((c3, i, a) => gg.addColorStop(i / (a.length - 1), c3)); cx.strokeStyle = gg; cx.lineWidth = w * .06; cx.shadowColor = `hsl(${(tt * 200) % 360},100%,60%)`; cx.shadowBlur = w * .35; }
+    else if (d.team) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop((i / 4 + tt * .3) % 1, c3)); cx.strokeStyle = gg; cx.shadowColor = "#ffd23f"; cx.shadowBlur = w * .25; } else cx.strokeStyle = "#c7cbd0"; cx.stroke(); cx.shadowColor = "transparent";
     cx.drawImage(SPRITE_LOGO(), x + w * .2, y + h / 2 - w * .3, w * .6, w * .6); cx.restore(); return; }
   const [ti, tc] = d.type ? TYPES.find((x) => x[0] === d.type) || TYPES[0] : TYPES[Math.floor(rnd(sd) * TYPES.length)];
   const T = !!d.team, INK = T ? "#ffffff" : "#111", SUB = T ? "#e9d9a0" : "#333";
-  rr(x, y, w, h, r); if (T) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop(i / 4, c3)); cx.fillStyle = gg; } else cx.fillStyle = holo ? "#f3d36a" : "#e8e2c8"; cx.fill(); cx.shadowColor = "transparent";
-  rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x, y + h);
-  if (T) { g.addColorStop(0, "#1b1d24"); g.addColorStop(1, "#0b0c10"); } else { g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); } cx.fillStyle = g; cx.fill();
+  const LG = !!d.legend;
+  rr(x, y, w, h, r); if (LG) { const gg = cx.createConicGradient(tt * .8, x + w / 2, y + h / 2); ["#ff4a54", "#ffd23f", "#5bd15b", "#2ec4d6", "#4a7dff", "#b06cff", "#ff5fb0", "#ff4a54"].forEach((c3, i, a) => gg.addColorStop(i / (a.length - 1), c3)); cx.fillStyle = gg; }
+  else if (T) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop(i / 4, c3)); cx.fillStyle = gg; } else cx.fillStyle = holo ? "#f3d36a" : "#e8e2c8"; cx.fill(); cx.shadowColor = "transparent";
+  rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x + w * .3, y + h);
+  if (LG) { g.addColorStop(0, "#120a24"); g.addColorStop(.5, "#05060c"); g.addColorStop(1, "#1a0612"); } else if (T) { g.addColorStop(0, "#1b1d24"); g.addColorStop(1, "#0b0c10"); } else { g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); } cx.fillStyle = g; cx.fill();
+  if (LG) { cx.save(); rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); cx.clip(); for (let k = 0; k < 40; k++) { const a = .12 + .35 * Math.abs(Math.sin(tt * 1.7 + k)); cx.fillStyle = `rgba(255,255,255,${a})`; cx.beginPath(); cx.arc(x + rnd(k * 7.3 + 1) * w, y + rnd(k * 3.9 + 2) * h, w * (.002 + rnd(k) * .004), 0, 7); cx.fill(); } cx.restore(); }
   // name and HP
-  cx.fillStyle = INK; cx.textAlign = "left"; let nf = w * .075; cx.font = `800 ${nf}px Barlow,Arial`; const nm = d.name.slice(0, 20);
+  cx.fillStyle = INK; cx.textAlign = "left"; if (LG) cx.fillStyle = "#ffd23f"; let nf = w * .075; cx.font = `800 ${nf}px Barlow,Arial`; const nm = d.name.slice(0, 20);
   while (cx.measureText(nm).width > w * .42 && nf > w * .04) { nf -= .5; cx.font = `800 ${nf}px Barlow,Arial`; } cx.fillText(nm, x + w * .08, y + w * .14);
   cx.fillStyle = INK; cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${d.hp || 60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
   // art window
   const ax = x + w * .08, ay = y + w * .19, aw = w * .84, ah = w * .56;
   rr(ax, ay, aw, ah, 4); const ag = cx.createRadialGradient(ax + aw / 2, ay + ah / 2, 2, ax + aw / 2, ay + ah / 2, aw * .7); ag.addColorStop(0, "#fff"); ag.addColorStop(1, shade(tc, -.1)); cx.fillStyle = ag; cx.fill();
-  cx.lineWidth = w * (T ? .022 : .015); cx.strokeStyle = T ? "#f3d36a" : "#b8a25a"; cx.stroke();
+  cx.lineWidth = w * (T ? .022 : .015); if (LG) { const bg2 = cx.createLinearGradient(ax, ay, ax + aw, ay + ah); ["#ff4a54", "#ffd23f", "#2ec4d6", "#b06cff"].forEach((c3, i) => bg2.addColorStop(i / 3, c3)); cx.strokeStyle = bg2; } else cx.strokeStyle = T ? "#f3d36a" : "#b8a25a"; cx.stroke();
   const kind = d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], acol = d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors }));
   const art = window.TAC_ART && ((d.team && window.TAC_ART.team(d.name)) || window.TAC_ART.species(kind, acol));
   cx.save(); rr(ax, ay, aw, ah, 4); cx.clip();
   if (art && art.complete && art.naturalWidth) cx.drawImage(art, ax + (aw - ah * 1.02) / 2, ay - ah * .02, ah * 1.02, ah * 1.02);
   else cx.drawImage(sprite(kind, acol), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
   cx.restore();
-  cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`${d.team ? "TAC Team" : "No. " + String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
+  cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`${LG ? "TAC Legend" : d.team ? "TAC Team" : "No. " + String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
   // two moves
   const m1 = MOVES[Math.floor(rnd(sd * 5) * MOVES.length)], m2 = MOVES[Math.floor(rnd(sd * 6 + 1) * MOVES.length)], fx = FX[Math.floor(rnd(sd * 7) * FX.length)];
   let my = ay + ah + w * .14; cx.textAlign = "left";
@@ -449,7 +453,7 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
     my += w * .11;
   }
   cx.fillStyle = T ? "#bfb28a" : "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
-  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = T ? "#f3d36a" : "#555"; cx.fillText(d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
+  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = T ? "#f3d36a" : "#555"; cx.fillText(LG ? "★★★ LEGENDARY · TAC 2026" : d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
   if (holo) { // rainbow foil that moves
     cx.save(); cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.rect(ax + aw, ay, -aw, ah); cx.clip("evenodd"); cx.globalCompositeOperation = "overlay"; // foil everywhere except the art
     const sh = (tt * .35) % 2 - .5, hg = cx.createLinearGradient(x + w * sh - w, y, x + w * sh + w, y + h);
@@ -462,23 +466,23 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
 window.TAC_card = (d, w, holo) => { const pad = w * .12, c2 = document.createElement("canvas"); c2.width = (w + pad * 2) * 2; c2.height = (w * 1.4 + pad * 2) * 2;
   const old = cx; cx = c2.getContext("2d"); cx.scale(2, 2); drawCard(d, pad, pad, w, holo, cfg(), performance.now() / 1000, false); cx = old; return c2.toDataURL("image/png"); };
 const TEAM_CARDS = [
-  { name: "J3", hp: 250, type: "⚡", art: "dragon", artColor: "#2ec4d6", title: "Chart Goblin",
+  { legend: true, name: "J3", hp: 250, type: "⚡", art: "dragon", artColor: "#2ec4d6", title: "Chart Goblin",
     hits: [["Ship It At 2AM", 60], ["Break-Even Button", 40], ["One More Feature", 30]],
     specials: [["Aura Farm", 150, "Your opponent has to download Tradovex. Gain 100 aura."], ["Payout Flex", 130, "Show your $500K+ in payouts. Opponent loses 30 aura."], ["Stop Before Entry", 120, "Set your stop and target before you click. Opponent is confused by discipline."]],
     flavor: ["Built a whole website at 2am instead of taking a trade.", "Has more payout certificates than hobbies.", "Says \u201cone quick fix\u201d and ships 40 updates."] },
-  { name: "Char", hp: 70, type: "🔥", art: "frog", artColor: "#ff6a3d", title: "Bagholder",
+  { legend: true, name: "Char", hp: 70, type: "🔥", art: "frog", artColor: "#ff6a3d", title: "Bagholder",
     hits: [["Aura Loss", 10], ["Revenge Trade", 30], ["Big Char Energy", 50]],
     specials: [["Sell The Bottom", 90, "Lose 50 aura. Price reverses the second you click. Worth it."], ["YouTube Recap", 80, "Explain the loss like it was the plan all along."], ["Double Down", 110, "Flip a coin. If tails, flip it again. Keep going."]],
     flavor: ["Bought the dip. It kept dipping.", "Trades live on Discord. Chat trades against him.", "Every red day is \u201cdata\u201d."] },
-  { name: "TG", hp: 180, type: "💎", art: "penguin", artColor: "#4a7dff", title: "Swing Lord",
+  { legend: true, name: "TG", hp: 180, type: "💎", art: "penguin", artColor: "#4a7dff", title: "Swing Lord",
     hits: [["Swingers Club", 70], ["Power Hour", 60], ["Sunday Outlook", 40]],
     specials: [["Hold Too Long", 130, "Turn a +3R winner into a break-even. Refuse to take profit. Call it conviction."], ["Called It", 120, "Predict the whole week. Be right on Monday only."], ["Diamond Flippers", 140, "Your opponent can't close their position this turn. Neither can you."]],
     flavor: ["His take profit is set for next quarter.", "Has a cap for every market condition.", "Calls it a swing trade when it goes red."] },
-  { name: "Brodie", hp: 90, type: "🌑", art: "dragon", artColor: "#9b5cff", title: "Card Collector",
+  { legend: true, name: "Brodie", hp: 90, type: "🌑", art: "dragon", artColor: "#9b5cff", title: "Card Collector",
     hits: [["Rip One More Pack", 20], ["Asia Open Grind", 50], ["Night Shift", 40]],
     specials: [["Chase The Pull", 110, "Spend your whole payout on Pokémon cards. Flip a coin. If tails, it's a common."], ["Graded 10", 130, "Heal 40. Your opponent has to admire the slab."], ["Sleep Through London", 90, "Skip your opponent's next session. And yours."]],
     flavor: ["Has more in graded cards than in his trading account.", "Trades Asia, sleeps never.", "Opened 12 packs during one trade."] },
-  { name: "ItalianStallion", hp: 150, type: "🔮", art: "frog", artColor: "#b06cff", title: "Psychic Translator",
+  { legend: true, name: "ItalianStallion", hp: 150, type: "🔮", art: "frog", artColor: "#b06cff", title: "Psychic Translator",
     hits: [["Mamma Mia", 40], ["Mind Read", 50], ["Telekinetic Espresso", 30]],
     specials: [["Switch To Italian", 120, "Explain the whole setup in Italian. Chat understands nothing. The trade still hits."], ["Sees The Future", 130, "Predict the move in Italian. Nobody believes you. It happens anyway."], ["Big Gains Club", 90, "Call it a big gain. It was 4 ticks."], ["Hand Gestures", 100, "Your opponent can't hear you, but they get the point."]],
     flavor: ["Half the stream needs subtitles.", "Every candle is \u201cbellissimo\u201d.", "Speaks with his hands, trades with his heart."] },
@@ -504,11 +508,15 @@ const TEAM_CARDS = [
     flavor: ["Will mention the trading journal. Again.", "Φ in the name. Fibonacci in the soul.", "Mod by role, journaler by religion."] },
 ];
 function teamCardsFor(seed) {
-  const pick = TEAM_CARDS.map((c, i) => [rnd(seed * 3.7 + i * 11.3), c]).sort((a, b) => a[0] - b[0]).slice(0, 2);
-  return pick.map(([, c], i) => { const r = (k) => rnd(seed * 5.1 + i * 17 + k * 2.3);
-    const h = c.hits[Math.floor(r(1) * c.hits.length)], sp = c.specials[Math.floor(r(2) * c.specials.length)];
-    return { n: 9000 + i, name: c.name, hp: c.hp, type: c.type, art: c.art, artColor: c.artColor, title: c.title, team: true,
-      moves: [[h[0], h[1], ""], [sp[0], sp[1], sp[2]]], flavor: c.flavor[Math.floor(r(3) * c.flavor.length)] }; });
+  const L = TEAM_CARDS.filter((c) => c.legend), R = TEAM_CARDS.filter((c) => !c.legend), used = new Set(), out = [];
+  for (let i = 0; i < 2; i++) {
+    const pool = ((PREVIEW && Q.has("legend") && i === 0) || rnd(seed * 13.7 + i * 5.9) < .18 ? L : R).filter((c) => !used.has(c.name)), list = pool.length ? pool : TEAM_CARDS.filter((c) => !used.has(c.name));
+    const c = list[Math.floor(rnd(seed * 3.7 + i * 11.3) * list.length)]; used.add(c.name);
+    const r = (k) => rnd(seed * 5.1 + i * 17 + k * 2.3), h = c.hits[Math.floor(r(1) * c.hits.length)], sp = c.specials[Math.floor(r(2) * c.specials.length)];
+    out.push({ n: 9000 + i, name: c.name, hp: c.hp, type: c.type, art: c.art, artColor: c.artColor, title: c.title, team: true, legend: !!c.legend,
+      moves: [[h[0], h[1], ""], [sp[0], sp[1], sp[2]]], flavor: c.flavor[Math.floor(r(3) * c.flavor.length)] });
+  }
+  return out;
 }
 let logoSprite = null;
 function SPRITE_LOGO() { if (logoSprite) return logoSprite; const c2 = document.createElement("canvas"); c2.width = c2.height = 128; const g = c2.getContext("2d");
@@ -580,32 +588,37 @@ function drawPack(c, th, t, live, tt) {
   if (!opened) return;
   // cards come out one by one; earlier ones slide into a row along the bottom
   const thumbW = Math.min(W / (cards.length + 1) * .8, H * .2 / 1.4); const Kc = cards.length;
+  const legShake = (() => { let tt0 = 1.6; for (const d of cards) { const fa = d.legend ? 2.2 : 0; if (d.legend && t > tt0 + 1.2 && t < tt0 + fa + .6) return Math.min(1, (t - tt0 - 1.2) / 1) * 7; tt0 += d.team ? TEAMD : CARD; } return 0; })();
+  if (legShake) { cx.save(); cx.translate(Math.sin(tt * 61) * legShake, Math.cos(tt * 53) * legShake); }
   packRects = []; let t0 = 1.6; const starts = cards.map((d) => { const v = t0; t0 += d.team ? TEAMD : CARD; return v; });
   let fxLayer = null;
   cards.forEach((d, k) => {
     const st = starts[k], dur = d.team ? TEAMD : CARD, last = k === cards.length - 1; if (t < st) return;
-    const flipAt = d.team ? 1.4 : .35, u = Math.min(1, (t - st) / .5), flip = Math.min(1, Math.max(0, (t - st - flipAt) / .35)), leave = last ? 0 : Math.min(1, Math.max(0, (t - st - dur + .4) / .4));
-    const big = last ? cw * 1.12 : d.team ? cw * 1.2 : cw, tx = W / 2 - (Kc - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
+    const flipAt = d.legend ? 2.2 : d.team ? 1.4 : .35, u = Math.min(1, (t - st) / .5), flip = Math.min(1, Math.max(0, (t - st - flipAt) / .35)), leave = last ? 0 : Math.min(1, Math.max(0, (t - st - dur + .4) / .4));
+    const big = last ? cw * 1.12 : d.legend ? cw * 1.28 : d.team ? cw * 1.2 : cw, tx = W / 2 - (Kc - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
     let w = big + (thumbW - big) * leave, x = px - w / 2 + (tx - thumbW / 2 - (px - w / 2)) * leave, y = (py - w * .7) + (1 - u) * H * .35 + (ty - (py - w * .7)) * leave;
     // team pull build-up: the face-down card glows and shakes harder until it flips
-    if (d.team && flip <= 0) { const q = Math.min(1, (t - st) / flipAt); x += Math.sin(tt * 55) * q * q * 9; y += Math.cos(tt * 47) * q * q * 6; }
-    if (d.team && flip > 0 && !leave) fxLayer = { x: x + w / 2, y: y + w * .7, w, a: Math.min(1, flip * 2) * (1 - leave), since: t - st - flipAt, name: d.name };
+    if (d.team && flip <= 0) { const q = Math.min(1, (t - st) / flipAt), k = d.legend ? 18 : 9; x += Math.sin(tt * 55) * q * q * k; y += Math.cos(tt * 47) * q * q * k * .7; }
+    if (d.team && flip > 0 && !leave) fxLayer = { x: x + w / 2, y: y + w * .7, w, a: Math.min(1, flip * 2) * (1 - leave), since: t - st - flipAt, name: d.name, legend: !!d.legend };
     if (fxLayer && fxLayer.name === d.name) drawPullFx(fxLayer, tt);
     cx.save(); cx.globalAlpha = u; const sx = Math.abs(Math.cos(flip * Math.PI)) || .02; cx.translate(x + w / 2, 0); cx.scale(sx, 1); cx.translate(-(x + w / 2), 0);
     drawCard(d, x, y, w, (last || d.team) && flip > .5, c, tt, flip < .5); cx.restore();
     if (flip >= 1) packRects.push({ x, y, w, h: w * 1.4, d, holo: last || !!d.team });
     if ((last || d.team) && flip >= 1 && !leave && !(last && t > revealT())) { cx.fillStyle = last ? "#ffd23f" : "#ffe9a3"; cx.textAlign = "center"; cx.font = `900 italic ${Math.round(cw * (last ? .1 : .12))}px Archivo,Arial`;
-      cx.shadowColor = "rgba(0,0,0,.8)"; cx.shadowBlur = 12; cx.fillText(last ? "✨ SECRET RARE ✨" : `✨ TEAM HOLO: ${d.name.toUpperCase()} ✨`, W / 2, y - cw * .06); cx.shadowBlur = 0; }
+      cx.shadowColor = "rgba(0,0,0,.8)"; cx.shadowBlur = 12; if (d.legend && !last) { const tg = cx.createLinearGradient(W / 2 - cw, 0, W / 2 + cw, 0); ["#ff4a54", "#ffd23f", "#5bd15b", "#2ec4d6", "#b06cff", "#ff5fb0"].forEach((c3, i, a) => tg.addColorStop(((i / (a.length - 1)) + tt * .4) % 1, c3)); cx.fillStyle = tg; cx.font = `900 italic ${Math.round(cw * .14)}px Archivo,Arial`; }
+      cx.fillText(last ? "✨ SECRET RARE ✨" : d.legend ? `🌟 LEGENDARY: ${d.name.toUpperCase()} 🌟` : `✨ TEAM HOLO: ${d.name.toUpperCase()} ✨`, W / 2, y - cw * .06); cx.shadowBlur = 0; }
     if (me && me.num === d.n && flip >= 1 && !leave) { cx.fillStyle = "#d7262f"; cx.fillRect(x, y + w * 1.4 + 6, w, 24); cx.fillStyle = "#fff"; cx.font = "800 14px Barlow,Arial"; cx.textAlign = "center"; cx.fillText("THAT'S YOUR CARD!", x + w / 2, y + w * 1.4 + 23); }
     // white flash the moment a team card flips
-    if (d.team) { const fl = t - st - flipAt - .35; if (fl > 0 && fl < .5) { cx.fillStyle = `rgba(255,255,255,${(1 - fl / .5) * .75})`; cx.fillRect(0, 0, W, H); } }
+    if (d.team) { const fl = t - st - flipAt - .35; if (fl > 0 && fl < .5) { cx.fillStyle = `rgba(255,255,255,${(1 - fl / .5) * .75})`; cx.fillRect(0, 0, W, H); }
+      if (d.legend && fl > .5 && fl < .9) { cx.fillStyle = `hsla(${(tt * 300) % 360},100%,70%,${(1 - (fl - .5) / .4) * .45})`; cx.fillRect(0, 0, W, H); } }
   });
+  if (legShake) cx.restore();
 }
 function drawPullFx(f, tt) {
   // spinning gold light rays and a sparkle burst behind a team pull
   cx.save(); cx.translate(f.x, f.y); cx.globalAlpha = f.a;
   const R = Math.max(W, H) * .75, n = 18; cx.rotate(tt * .35);
-  for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, g = cx.createRadialGradient(0, 0, f.w * .3, 0, 0, R); g.addColorStop(0, i % 2 ? "rgba(255,222,120,.55)" : "rgba(127,227,255,.45)"); g.addColorStop(1, "rgba(255,222,120,0)");
+  for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, g = cx.createRadialGradient(0, 0, f.w * .3, 0, 0, R); g.addColorStop(0, f.legend ? `hsla(${(i * 40 + tt * 120) % 360},100%,65%,.6)` : i % 2 ? "rgba(255,222,120,.55)" : "rgba(127,227,255,.45)"); g.addColorStop(1, "rgba(255,222,120,0)");
     cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, a0, a0 + Math.PI / n * .8); cx.closePath(); cx.fill(); }
   cx.rotate(-tt * .35);
   const glow = cx.createRadialGradient(0, 0, 0, 0, 0, f.w * 1.3); glow.addColorStop(0, "rgba(255,240,180,.55)"); glow.addColorStop(1, "rgba(255,240,180,0)"); cx.fillStyle = glow; cx.beginPath(); cx.arc(0, 0, f.w * 1.3, 0, 7); cx.fill();
