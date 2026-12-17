@@ -76,6 +76,11 @@ button:disabled{opacity:.5;cursor:default}
 <div id="deals"></div>
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
+<h2 class="big">Email list</h2>
+<p class="hint">Everyone who joined through the "free Discord" popup on the site. <span id="lcount"></span></p>
+<p><button class="sm" id="loadLeads" type="button">Refresh</button> <button class="sm" id="csv" type="button">Download CSV</button></p>
+<div id="leads" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
+
 <h2 class="big">Discord</h2>
 <p class="hint">This picture is what gets posted with the schedule. It updates after each save.</p>
 <img id="prev" alt="Schedule picture for Discord" style="display:block;width:100%;border:1px solid var(--ln);margin-bottom:18px;background:#121315;aspect-ratio:16/9">
@@ -110,7 +115,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"]]){$(
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -178,6 +183,13 @@ $("saveHooks").onclick=async()=>{
   try{const j=await api({action:"hooks",hooks:h});
     hookStatus(j.hooks);$("hs").value="";$("hd").value="";m.className="msg ok";m.textContent="Saved."}catch(e){m.className="msg bad";m.textContent=e.message}
 };
+let LEADS=[];
+async function loadLeads(){try{const j=await api({action:"leads"});LEADS=j.leads||[];
+  $("lcount").textContent=`${LEADS.length} so far.`;
+  $("leads").innerHTML=LEADS.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${LEADS.map(l=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:8px 10px">${esc(l.name||"")}</td><td style="padding:8px 10px">${esc(l.email)}</td><td style="padding:8px 10px;color:var(--mut);white-space:nowrap">${new Date(l.at).toLocaleString()}</td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No sign-ups yet.</p>`}catch(e){$("lcount").textContent=e.message}}
+$("loadLeads").onclick=loadLeads;
+$("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["name","email","joined"],...LEADS.map(l=>[l.name,l.email,l.at])].map(r=>r.map(q).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-email-list.csv";a.click()};
 if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});
 </script>
 </body></html>

@@ -88,7 +88,7 @@ function logoUrl(x) {
   if (/^https:\/\/.+\.(png|jpe?g)(\?|$)/i.test(l)) return l;
   d = l.replace(/^https?:\/\//i, "").split("/")[0];
   if (!d && x.u) { try { d = new URL(x.u).hostname; } catch {} }
-  d = d.replace(/^www\.|^next\./i, "");
+  d = d.replace(/^www\.|^next\.|^app\./i, "");
   return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(d) ? `https://www.google.com/s2/favicons?domain=${d}&sz=128` : "";
 }
 async function fetchLogos(deals) {
