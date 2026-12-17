@@ -49,7 +49,7 @@ nav .btn{white-space:nowrap}
 
 </style>
 <nav id="nav"><a class="lg" href="#top"><img src="assets/logo.png" alt="Tactical Capital"><b>Tactical Capital</b></a>
-<ul><li><a href="#desk">The desk</a></li><li><a href="#schedule">Schedule</a></li><li><a href="#deals">Deals</a></li><li><a class="tvn" href="#tradovex"><i></i>Tradovex</a></li></ul>
+<ul><li><a href="#desk">The desk</a></li><li><a href="#schedule">Schedule</a></li><li><a href="#deals">Deals</a></li><li><a class="tvn" href="#deals">Tradovex<small>for Tradovate</small></a></li></ul>
 <a class="btn w" href="#join">Join the Discord</a></nav>
 
 <style>
@@ -107,51 +107,6 @@ nav .btn{min-height:40px;padding:0 14px;font-size:15px}
 @keyframes mv{to{transform:translateX(-50%)}}
 </style>
 <div class="tick" aria-label="Partner deals with code TAC"><div id="tk"></div></div>
-
-<style>
-.tvn{display:inline-flex;align-items:center;gap:7px}
-.tvn i{width:7px;height:7px;border-radius:50%;background:#CFE3EE;box-shadow:0 0 0 3px rgba(207,227,238,.18)}
-#tradovex{position:relative;background:radial-gradient(1200px 520px at 78% 30%,rgba(207,227,238,.09),transparent 60%),#08090A;border-bottom:1px solid #1c2024;overflow:hidden}
-.tvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,5vw,72px);align-items:center}
-.tvk{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-weight:700;color:#CFE3EE}
-.tvk img{width:30px;height:30px}
-#tradovex h2{font-size:clamp(40px,5vw,76px);margin:0 0 20px;color:#EDEFF1}
-#tradovex h2 em{font-style:inherit;color:#CFE3EE}
-.tvp{margin:0 0 22px;color:#b6bcc1;max-width:46ch}
-.tvl{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px}
-.tvl li{display:grid;grid-template-columns:18px 1fr;gap:10px;color:#b6bcc1}
-.tvl li::before{content:"";width:10px;height:10px;margin-top:8px;border:2px solid #CFE3EE;border-radius:2px;transform:rotate(45deg)}
-.tvl b{color:#EDEFF1}
-.tvc{display:flex;flex-wrap:wrap;gap:12px}
-.btn.tvb{background:#CFE3EE;color:#08090A}
-.btn.tvb:hover{background:#fff}
-.tvs{margin:14px 0 0;font-size:14px;color:#7d848a}
-.tvf{position:relative;margin:0;padding-bottom:16%}
-.tvf .ch{display:block;width:100%;border:1px solid #22272c;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
-.tvf .pn{position:absolute;left:-6%;bottom:0;width:62%;border:1px solid #2c333a;border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
-.tvf figcaption{position:absolute;right:0;bottom:2%;font-size:13px;color:#7d848a;max-width:34%;text-align:right}
-@media(max-width:900px){.tvg{grid-template-columns:1fr}.tvf{order:-1;padding-bottom:22%}.tvf .pn{left:0;width:70%}.tvf figcaption{display:none}}
-@media(max-width:700px){.tvc .btn{width:100%;justify-content:center}}
-.jtv{margin:28px auto 0;color:#8e9298;font-size:15px}
-.jtv a{color:#CFE3EE;font-weight:700}
-</style>
-<section class="band" id="tradovex"><div class="wrap tvg">
-<div>
-<p class="tvk"><img src="assets/tradovex-mark.svg" alt="">Tradovex, made for Tradovate</p>
-<h2 class="big">Stop and target set.<br><em>Before you click.</em></h2>
-<p class="tvp">Tradovex is a Chrome add-on for Tradovate's web trader. Put your stop and target in before the entry, in dollars or ticks, and manage the whole trade from one panel.</p>
-<ul class="tvl">
-<li><span><b>Stop and target in dollars</b>, with 1R, 2R and 3R targets in one tap</span></li>
-<li><span><b>One-click break-even</b>, half stop or stop to the last bar</span></li>
-<li><span><b>Take 25% or 50% off</b>, reverse or flatten everything</span></li>
-<li><span><b>A risk box on your chart</b> and prop firm rule guards</span></li>
-<li><span><b>Works on prop accounts</b> like Apex and Lucid</span></li>
-</ul>
-<div class="tvc"><a class="btn tvb" href="https://tradovex.app/">Get 7 days free</a><a class="btn o" href="https://chromewebstore.google.com/detail/tradovex/abipcbdfodknhmapacjenolnkgajggfe">Add to Chrome</a></div>
-<p class="tvs">Private beta. Chrome on desktop. Not affiliated with Tradovate.</p>
-</div>
-<figure class="tvf"><img class="ch" src="assets/tradovex-chart.jpg" alt="Tradovate chart with a Tradovex stop at minus $299.50 and target at plus $126.50" loading="lazy"><img class="pn" src="assets/tradovex-panel.jpg" alt="The Tradovex panel on a long trade: stop and target, 1R 2R 3R, break-even, partial close and flatten" loading="lazy"><figcaption>A real long on MNQ, managed from the Tradovex panel.</figcaption></figure>
-</div></section>
 
 <style>
 #desk{background:#0f1012;color:#f2f2f0;border-top:1px solid #222427}
@@ -238,7 +193,7 @@ nav .btn{min-height:40px;padding:0 14px;font-size:15px}
 </style>
 <section class="band" id="schedule"><div class="wrap">
 <h2 class="big chrome">On stream</h2>
-<p class="sub">All times Eastern. Provisional, may change week to week.</p>
+<p class="sub" id="sub">All times Eastern. Provisional, may change week to week.</p>
 <div id="week"></div>
 </div></section>
 
@@ -268,6 +223,14 @@ a.row:hover .go{background:#f2f2f0;color:#0b0b0c;border-color:#f2f2f0}
 </div></section>
 
 <style>
+nav ul a.tvn{position:relative;display:inline-block}
+nav ul a.tvn small{position:absolute;left:0;top:100%;margin-top:-3px;font-size:11px;font-weight:600;color:#8e9298;white-space:nowrap}
+.row.tvx .fn{display:flex;align-items:center;gap:10px}
+.row.tvx .fn img{width:28px;height:28px;flex:none}
+.jtv{margin:22px auto 0;color:#8e9298;font-size:15px}.jtv a{color:#e8eaec;font-weight:700}
+</style>
+
+<style>
 .join{position:relative;background:#050506;text-align:center;overflow:hidden}
 .join svg{position:absolute;left:50%;top:50%;width:min(900px,140vw);transform:translate(-50%,-50%);opacity:.22}
 .join .in{position:relative}
@@ -282,7 +245,7 @@ footer p{margin:0 0 8px}
 <div class="in"><h2 class="big chrome">Get on the desk</h2>
 <p>Streams, calls, deals and the community. It all happens in the Discord, and it's free.</p>
 <a class="btn w" href="#join">Join the Discord</a>
-<p class="jtv">Trading on Tradovate? <a href="https://tradovex.app/">Get Tradovex free for 7 days</a></p></div></section>
+<p class="jtv">Trading on Tradovate? <a href="https://www.tradovex.app/r/tac">Try Tradovex free for 7 days</a></p></div></section>
 <footer class="band"><div class="wrap"><img src="assets/logo.png" alt="">
 <div><p style="color:#e8e9ea;font-weight:700">Tactical Capital</p>
 <p>Trading futures and crypto derivatives carries a high risk of loss and isn't suitable for everyone. Nothing on this site or on stream is financial advice, and past results don't guarantee future ones. Partner links may earn us a commission.</p><p><a href="https://www.instagram.com/tactical.capital/">Instagram @tactical.capital ↗</a></p><p>© 2026 Tactical Capital</p></div></div></footer>
@@ -319,13 +282,20 @@ const D=[["T","Tyler","@tylerg · TG Capital","Futures trader and educator. Runs
 const ring=`<svg viewBox="-100 -100 200 200"><g fill="none" stroke="#b9bec4">${[96,84,72,60,48].map((r,i)=>`<circle r="${r}" stroke-width="${i?1.1:2}"/>`).join("")}</g>${[[90,"5"],[78,"6"],[66,"7"],[54,"8"]].map(([r,n])=>`<text x="0" y="${-r+4}" text-anchor="middle" font-family="Archivo,Arial" font-weight="800" font-size="8" fill="#9ea3a9">${n}</text><text x="0" y="${r+3}" text-anchor="middle" font-family="Archivo,Arial" font-weight="800" font-size="8" fill="#9ea3a9">${n}</text>`).join("")}<path d="M0-100V-48M0 48V100M-100 0H-48M48 0H100" stroke="#b9bec4" stroke-width=".7"/></svg>`;
 $("cols").innerHTML=D.map(([i,n,h])=>`<div class="col"><h3 class="big">${n}<small>${h}</small></h3></div>`).join("");
 $("info").innerHTML=D.map(([i,n,h,bio,l])=>`<div class="inf"><h4 class="big">${n}</h4><p>${bio}</p><div class="ln">${l.map(([t,u])=>`<a href="${u}">${t} ↗</a>`).join("")}</div></div>`).join("");
-const NY=["9–11 AM","NYAM Show",["Tyler","Antonio","Charlie"]],AS=["7–9 PM","Asia",["Don","Brodie"]];
-const Wk=[["Sunday",[["TBA","Outlook",["Tyler"]]]],["Monday",[NY,AS]],["Tuesday",[NY,AS]],["Wednesday",[NY,AS]],["Thursday",[NY,AS]],["Friday",[NY,0]]];
-$("week").innerHTML=Wk.map(([d,ss])=>`<div class="dy${d=="Sunday"?" sun":""}"><div class="d big">${d}</div><div class="ss">${ss.map(s=>s?`<div class="s"><span class="t">${s[0]}</span><span class="n">${s[1]}</span><span class="who">${s[2].map(x=>`<span class="chip">${x}</span>`).join("")}</span></div>`:`<div class="s off"><span class="t">7–9 PM</span><span class="n">Asia</span><span class="who">No stream, markets close</span></div>`).join("")}</div></div>`).join("");
-const F=[["Futures","Lucid Trading","35","All bundles. 5-day, 3-day and daily payouts","https://lucidtrading.com/ref/TAC/"],["Futures","Alpha Funded","70","All accounts, sizes up to $450K","https://alphafunded.com/tac"],["Futures","Alpha Futures","50","Standard, Direct and Advanced. 40% off Zero plans",""],["Perps","Vest Markets","10","Evals, plus 5% off Instant. Instant withdrawals","https://next.vestmarkets.com/r/TAC"],["Perps","MyFundedPerpetuals","20","All accounts. Instant withdrawals","https://myfundedperpetuals.com/@TAC"]];
-$("rows").innerHTML=F.map(([m,n,o,w,u])=>{const x=`<div><span class="m">${m}</span><span class="fn big">${n}</span></div><span class="pc sten">${o}%<small> off</small></span><span class="w">${w}</span><span class="go">${u?"Claim ↗":"Code TAC"}</span>`;return u?`<a class="row" href="${u}">${x}</a>`:`<div class="row">${x}</div>`}).join("");
-const tk=F.map(([m,n,o])=>`<span>${n} <b>${o}%</b> off · code TAC</span>`).join("");$("tk").innerHTML=tk+tk;
-$("stamp").addEventListener("click",async()=>{const s=$("cp");try{await navigator.clipboard.writeText("TAC");s.textContent="copied"}catch(e){s.textContent="code: TAC"}setTimeout(()=>s.textContent="tap to copy",1800)});
+const DEF={"note": "All times Eastern. Provisional, may change week to week.", "week": "", "code": "TAC", "days": [{"d": "Sunday", "s": [{"t": "TBA", "n": "Outlook", "who": ["Tyler"]}]}, {"d": "Monday", "s": [{"t": "9–11 AM", "n": "NYAM Show", "who": ["Tyler", "Antonio", "Charlie"]}, {"t": "7–9 PM", "n": "Asia", "who": ["Don", "Brodie"]}]}, {"d": "Tuesday", "s": [{"t": "9–11 AM", "n": "NYAM Show", "who": ["Tyler", "Antonio", "Charlie"]}, {"t": "7–9 PM", "n": "Asia", "who": ["Don", "Brodie"]}]}, {"d": "Wednesday", "s": [{"t": "9–11 AM", "n": "NYAM Show", "who": ["Tyler", "Antonio", "Charlie"]}, {"t": "7–9 PM", "n": "Asia", "who": ["Don", "Brodie"]}]}, {"d": "Thursday", "s": [{"t": "9–11 AM", "n": "NYAM Show", "who": ["Tyler", "Antonio", "Charlie"]}, {"t": "7–9 PM", "n": "Asia", "who": ["Don", "Brodie"]}]}, {"d": "Friday", "s": [{"t": "9–11 AM", "n": "NYAM Show", "who": ["Tyler", "Antonio", "Charlie"]}, {"t": "7–9 PM", "n": "Asia", "off": true, "note": "No stream, markets close"}]}], "deals": [{"m": "Futures", "n": "Lucid Trading", "o": "35", "w": "All bundles. 5-day, 3-day and daily payouts", "u": "https://lucidtrading.com/ref/TAC/"}, {"m": "Futures", "n": "Alpha Funded", "o": "70", "w": "All accounts, sizes up to $450K", "u": "https://alphafunded.com/tac"}, {"m": "Futures", "n": "Alpha Futures", "o": "50", "w": "Standard, Direct and Advanced. 40% off Zero plans", "u": ""}, {"m": "Perps", "n": "Vest Markets", "o": "10", "w": "Evals, plus 5% off Instant. Instant withdrawals", "u": "https://next.vestmarkets.com/r/TAC"}, {"m": "Perps", "n": "MyFundedPerpetuals", "o": "20", "w": "All accounts. Instant withdrawals", "u": "https://myfundedperpetuals.com/@TAC"}]};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+function render(S){
+ $("sub").textContent=(S.note||"")+(S.week?" · "+S.week:"");
+ $("week").innerHTML=(S.days||[]).map(({d,s})=>`<div class="dy${d=="Sunday"?" sun":""}"><div class="d big">${esc(d)}</div><div class="ss">${(s||[]).map(x=>x.off?`<div class="s off"><span class="t">${esc(x.t)}</span><span class="n">${esc(x.n)}</span><span class="who">${esc(x.note||"No stream")}</span></div>`:`<div class="s"><span class="t">${esc(x.t)}</span><span class="n">${esc(x.n)}</span><span class="who">${(x.who||[]).map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</span></div>`).join("")}</div></div>`).join("");
+ const code=esc(S.code||"TAC");window.TAC_CODE=S.code||"TAC";$("stamp").querySelector(".v").textContent=window.TAC_CODE;
+ $("rows").innerHTML=(S.deals||[]).map(({m,n,o,w,u})=>{u=okUrl(u);const x=`<div><span class="m">${esc(m)}</span><span class="fn big">${esc(n)}</span></div><span class="pc sten">${esc(o)}%<small> off</small></span><span class="w">${esc(w)}</span><span class="go">${u?"Claim ↗":"Code "+code}</span>`;return u?`<a class="row" href="${esc(u)}">${x}</a>`:`<div class="row">${x}</div>`}).join("");
+ $("rows").insertAdjacentHTML("afterbegin",`<a class="row tvx" href="https://www.tradovex.app/r/tac"><div><span class="m">For Tradovate</span><span class="fn big"><img src="assets/tradovex-mark.svg" alt="">Tradovex</span></div><span class="pc sten">7<small> days free</small></span><span class="w">Stop and target set before you enter, break-even in one click. The add-on we trade with.</span><span class="go">Try it ↗</span></a>`);
+ const tk=(S.deals||[]).map(({n,o})=>`<span>${esc(n)} <b>${esc(o)}%</b> off · code ${code}</span>`).join("");$("tk").innerHTML=tk+tk;
+}
+render(DEF);
+fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.data)render(j.data)}).catch(()=>{});
+$("stamp").addEventListener("click",async()=>{const s=$("cp");try{await navigator.clipboard.writeText(window.TAC_CODE||"TAC");s.textContent="copied"}catch(e){s.textContent="code: TAC"}setTimeout(()=>s.textContent="tap to copy",1800)});
 }
 </script>
 </body></html>

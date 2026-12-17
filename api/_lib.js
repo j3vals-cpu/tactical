@@ -1,0 +1,56 @@
+// Shared helpers for the Tactical Capital site API.
+// The schedule and deals live in Supabase (table tac_site). Reading is public; saving goes through
+// tac_site_save, which checks the admin password inside the database. The keys below are the
+// project's public (publishable) keys, safe to ship: they can only call those two functions.
+const SB_URL = "https://tofnopnvwgezkylfzfec.supabase.co";
+const SB_KEY = "sb_publishable_cjTOkYvupJSXCEo1Ra6l8g_PooztaLi";
+const SITE = "https://www.tacticalcapital.io";
+
+async function rpc(fn, args) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args || {}),
+  });
+  if (!r.ok) throw new Error(`db ${r.status}`);
+  return r.json();
+}
+
+function send(res, code, body, headers = {}) {
+  res.statusCode = code;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  const chunks = []; let n = 0;
+  for await (const c of req) { n += c.length; if (n > 300000) throw new Error("too big"); chunks.push(c); }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { return {}; }
+}
+
+const str = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+const url = (v) => { const s = str(v, 500); return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : ""; };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Keeps only the fields the site uses, trimmed to sane lengths.
+function clean(d) {
+  d = d && typeof d === "object" ? d : {};
+  return {
+    note: str(d.note, 200),
+    week: str(d.week, 60),
+    code: str(d.code, 20) || "TAC",
+    days: (Array.isArray(d.days) ? d.days : []).slice(0, 7).map((x) => ({
+      d: DAYS.includes(x && x.d) ? x.d : "Monday",
+      s: (Array.isArray(x && x.s) ? x.s : []).slice(0, 6).map((s) => s && s.off
+        ? { t: str(s.t, 30), n: str(s.n, 40), off: true, note: str(s.note, 80) }
+        : { t: str(s && s.t, 30), n: str(s && s.n, 40), who: (Array.isArray(s && s.who) ? s.who : String((s && s.who) || "").split(",")).map((w) => str(w, 30)).filter(Boolean).slice(0, 8) }),
+    })),
+    deals: (Array.isArray(d.deals) ? d.deals : []).slice(0, 20).map((x) => ({
+      m: str(x && x.m, 20), n: str(x && x.n, 40), o: str(x && x.o, 6), w: str(x && x.w, 140), u: url(x && x.u),
+    })).filter((x) => x.n),
+  };
+}
+
+module.exports = { rpc, send, readJson, clean, SITE };

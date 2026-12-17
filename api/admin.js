@@ -1,0 +1,80 @@
+// POST /api/admin: used by /admin. Every call carries the admin password, checked in the database.
+//   { pass, action: "login" }                                  -> which Discord channels are set up
+//   { pass, action: "save", data, post: { schedule, deals, everyone }, who } -> saves the site, posts to Discord
+//   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
+const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
+
+const lineFor = (s) => s.off
+  ? `~~${s.t} ${s.n}~~ ${s.note || "No stream"}`
+  : `**${s.t}** ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
+
+function scheduleMsg(d, everyone) {
+  const fields = d.days.filter((x) => x.s.length).map((x) => ({ name: x.d, value: x.s.map(lineFor).join("\n").slice(0, 1000), inline: false }));
+  return {
+    content: everyone ? "@everyone" : "",
+    allowed_mentions: { parse: everyone ? ["everyone"] : [] },
+    embeds: [{
+      title: `📅 Stream schedule${d.week ? ` · ${d.week}` : ""}`,
+      url: `${SITE}/#schedule`,
+      description: d.note || "",
+      color: 0xc7cbd0,
+      fields,
+      footer: { text: "tacticalcapital.io" },
+    }],
+  };
+}
+
+function dealsMsg(d, everyone) {
+  const lines = d.deals.map((x) => `**${x.n}**  ${x.o}% off${x.w ? ` · ${x.w}` : ""}${x.u ? `\n[Claim](${x.u})` : ""}`);
+  return {
+    content: everyone ? "@everyone" : "",
+    allowed_mentions: { parse: everyone ? ["everyone"] : [] },
+    embeds: [{
+      title: `💸 Prop firm deals · code ${d.code}`,
+      url: `${SITE}/#deals`,
+      description: lines.join("\n\n").slice(0, 4000),
+      color: 0xc7cbd0,
+      footer: { text: `Use code ${d.code} at checkout · tacticalcapital.io` },
+    }],
+  };
+}
+
+async function post(hook, body) {
+  const r = await fetch(`${hook}?wait=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 404 ? "That Discord webhook was deleted. Paste a new one in Settings." : `Discord said ${r.status}`);
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return send(res, 405, { error: "Use POST." });
+  res.setHeader("Cache-Control", "no-store");
+  let b; try { b = await readJson(req); } catch { return send(res, 413, { error: "Too big." }); }
+  const pass = String(b.pass || "");
+  if (!pass) return send(res, 401, { error: "Enter the password." });
+  try {
+    if (b.action === "hooks") {
+      const h = b.hooks && typeof b.hooks === "object" ? b.hooks : {};
+      const set = {};
+      for (const k of ["schedule", "deals"]) if (k in h) set[k] = String(h[k] ?? "").trim(); // "" removes, missing keeps
+      const out = await rpc("tac_site_save", { p_pass: pass, p_hooks: set });
+      if (!out.ok) return send(res, 400, { error: out.error });
+      return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals } });
+    }
+    if (b.action === "save") {
+      const data = clean(b.data);
+      const out = await rpc("tac_site_save", { p_pass: pass, p_data: data, p_who: String(b.who || "").slice(0, 40) || null });
+      if (!out.ok) return send(res, 400, { error: out.error });
+      const p = b.post || {}, posted = [], errors = [];
+      for (const [k, make] of [["schedule", scheduleMsg], ["deals", dealsMsg]]) {
+        if (!p[k]) continue;
+        if (!out.hooks[k]) { errors.push(`No Discord channel set for ${k}. Add it in Settings.`); continue; }
+        try { await post(out.hooks[k], make(data, !!p.everyone)); posted.push(k); } catch (e) { errors.push(`${k}: ${e.message}`); }
+      }
+      return send(res, 200, { ok: true, posted, errors });
+    }
+    const out = await rpc("tac_site_save", { p_pass: pass });
+    if (!out.ok) return send(res, 401, { error: out.error });
+    return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals } });
+  } catch {
+    return send(res, 503, { error: "Couldn't reach the database. Try again." });
+  }
+};
