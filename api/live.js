@@ -56,6 +56,7 @@ function message(e, role) {
     components: [{ type: 1, components: [
       { type: 2, style: 5, label: soon ? "Open the stage" : "Join the stream", emoji: { name: "🎧" }, url: STAGE_URL },
       { type: 2, style: 5, label: "Get these pings", emoji: { name: "🔔" }, url: PINGS_URL },
+      { type: 2, style: 5, label: "Full schedule", emoji: { name: "📅" }, url: `${SITE}/#schedule` },
     ] }],
   };
 }
