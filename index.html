@@ -382,9 +382,8 @@ $("stamp").addEventListener("click",async()=>{const s=$("cp");try{await navigato
 .jp.on{opacity:1;pointer-events:auto}
 .jp .bx{position:relative;width:min(540px,100%);display:grid;grid-template-columns:1fr;background:#0f1012;border:1px solid #2c2e32;transform:translateY(10px);transition:transform .2s}
 .jp.on .bx{transform:none}
-.jp .ph{position:relative;height:230px;background:#08090b url(assets/crew.jpg) 50% 20%/cover no-repeat;filter:grayscale(1) contrast(1.05)}
-.jp .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#0f1012)}
-.jp .bd{padding:52px 30px 24px;text-align:center}
+.jp .ph{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#000}
+.jp .bd{padding:22px 30px 24px;text-align:center;border-top:1px solid #222427}
 .jp .lgb{position:absolute;left:50%;top:192px;width:78px;height:78px;transform:translateX(-50%);border-radius:50%;box-shadow:0 0 0 5px #0f1012,0 0 0 6px #3a3d42;z-index:2;background:#000}
 .jp h2{text-align:center!important}
 .jp p.c{margin-left:auto!important;margin-right:auto!important}
@@ -407,12 +406,12 @@ $("stamp").addEventListener("click",async()=>{const s=$("cp");try{await navigato
 .jp .ft{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;font-size:13px;color:#6e7278}
 .jp .ft button{white-space:nowrap;background:none;border:0;color:#8e9298;font:600 13px Barlow,Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}
 .jp .done{display:none}.jp.ok .done{display:block}.jp.ok .ask{display:none}
-@media(max-width:640px){.jp{place-items:end center;padding:0}.jp .ph{height:160px}.jp .lgb{top:124px;width:70px;height:70px}.jp .bd{padding:48px 20px 20px}.jp form{grid-template-columns:1fr}}
+@media(max-width:640px){.jp{place-items:end center;padding:0}.jp .bd{padding:18px 20px 20px}.jp form{grid-template-columns:1fr}}
 </style>
 <div class="jp" id="jp" role="dialog" aria-modal="true" aria-labelledby="jpH" hidden>
 <div class="bx">
 <button class="x" type="button" aria-label="Close" data-x>×</button>
-<div class="ph" role="img" aria-label="Tyler, Antonio and Charlie"></div><img class="lgb" src="assets/logo.png" alt="Tactical Capital">
+<video class="ph" src="assets/tac-intro.mp4" poster="assets/tac-intro.jpg" autoplay muted loop playsinline aria-label="Tactical Capital"></video>
 <div class="bd">
 <div class="ask">
 <h2 class="big" id="jpH">Trade the open<br>with us.</h2>
