@@ -6,6 +6,8 @@ const { range, nyParts, nyToUnix, icon } = require("./_post.js");
 
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// Where the claim button lives (Brodie's bot posts it with /livebutton and it's pinned there).
+const PINGS_URL = "https://discord.com/channels/1572730908337905765/1582776550846365857";
 const SOON = 15 * 60, LIVE_WINDOW = 10 * 60; // heads-up 15 min before; "live" up to 10 min after the start (if a run was missed)
 
 // Streams starting around now: today's and tomorrow's dates in New York, so a late-evening stream is still found.
@@ -45,8 +47,10 @@ function message(e, role) {
         `[Schedule on tacticalcapital.io](${SITE}/#schedule)`,
       ].join("\n"),
       color: soon ? 0xf5a524 : 0xe0303a,
-      footer: { text: "Want these pings? Pick TacticalLive in Channels & Roles. Untick it there to stop." },
+      footer: { text: "Tap Get these pings to be pinged too. Tap the button there again to stop." },
     }],
+    // A link under every post to the pinned "Ping me when TAC goes live" button in #stream-schedule.
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Get these pings", emoji: { name: "🔔" }, url: PINGS_URL }] }],
   };
 }
 
@@ -66,7 +70,7 @@ module.exports = async (req, res) => {
     const fresh = new Set(claim.fresh || []), posted = [];
     for (const e of list) {
       if (!fresh.has(e.k) || !claim.hook) continue;
-      const r = await fetch(`${claim.hook}?wait=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message(e, claim.role)) });
+      const r = await fetch(`${claim.hook}?wait=true&with_components=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message(e, claim.role)) });
       if (r.ok) posted.push(e.k);
     }
     return send(res, 200, { ok: true, posted });
