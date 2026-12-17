@@ -28,5 +28,12 @@
     "api/**/*.js": {
       "includeFiles": "{fonts/**,assets/logo.png}"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/duck-race",
+      "destination": "/giveaway",
+      "permanent": false
+    }
+  ]
 }

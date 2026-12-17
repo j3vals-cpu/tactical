@@ -12,7 +12,11 @@ module.exports = async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     let b; try { b = await readJson(req); } catch { return send(res, 413, { error: "Too big." }); }
     if (b.website) return send(res, 200, { ok: true, num: 0 });
-    const out = await rpc("tac_duck_add", { p_name: String(b.name || "").slice(0, 40), p_email: String(b.email || "").slice(0, 200), p_color: /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : null });
+    const args = { p_name: String(b.name || "").slice(0, 40), p_email: String(b.email || "").slice(0, 200), p_color: /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : null };
+    let out;
+    try { out = await rpc("tac_duck_add", { ...args, p_marketing: b.marketing === true }); }
+    catch { out = await rpc("tac_duck_add", args); } // database not updated for consent yet
+
     return send(res, out.ok ? 200 : 400, out);
   } catch { return send(res, 502, { error: "Something went wrong. Try again." }); }
 };

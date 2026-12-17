@@ -48,6 +48,29 @@ button:disabled{opacity:.5;cursor:default}
 #login h1{font-size:44px;margin:0 0 20px}
 #login .f{display:grid;gap:12px}
 .st{font-size:14px;font-weight:700;color:var(--mut)}.st.on{color:var(--ok)}
+.tabs{position:sticky;top:67px;z-index:4;display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px);background:rgba(11,11,12,.97);border-bottom:1px solid var(--ln)}
+.tabs button{height:38px;border:0;border-radius:999px;color:var(--mut);white-space:nowrap}
+.tabs button[aria-selected=true]{background:#f2f2f0;color:#0b0b0c}
+section h2:first-child{margin-top:8px}
+.gstat{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.gstat span{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid var(--ln);border-radius:999px;font-weight:700;font-size:14px;background:#111215}
+.gstat span.on{border-color:#2f6b47;color:var(--ok)}.gstat span.red{border-color:#6b2f33;color:#ff8a8f}
+code{background:#16171a;padding:2px 6px;border-radius:3px;font-size:14px}
+.step h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:20px}
+.step h3 span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f2f2f0;color:#0b0b0c;font-size:15px}
+.chk{display:flex!important;align-items:center;gap:10px;margin:14px 0 0!important;font-size:16px!important}.chk input{width:20px;height:20px}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.games button{height:auto;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ln);background:#121315}
+.games button b{font-size:17px}.games button span{font-weight:500;font-size:14px;color:var(--mut)}
+.games button[aria-pressed=true]{border-color:#f2f2f0;background:#1b1c20}
+details summary{cursor:pointer;font-weight:700;font-size:17px}
+details.card summary .hint{margin-left:8px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0 0}
+button.go{background:#d7262f;border-color:#d7262f;color:#fff;height:48px;padding:0 26px;font-size:18px}
+button.go:hover{background:#ef3640}
+.step.live{border-color:#3a2a2c}
+input[type=range]{height:30px;padding:0;accent-color:#f2f2f0;background:none;border:0}
+@media(max-width:760px){.games{grid-template-columns:1fr}.tabs{top:67px}}
 @media(max-width:760px){
 .slot{grid-template-columns:1fr 1fr;}.slot .who{grid-column:1/-1}.slot .off{grid-column:1/2}
 .deal{grid-template-columns:1fr 1fr}.deal .w,.deal .u,.deal .l{grid-column:1/-1}.colh{display:none}.row2{grid-template-columns:1fr}
@@ -63,8 +86,9 @@ button:disabled{opacity:.5;cursor:default}
 
 <div id="app" hidden>
 <header><img src="assets/logo.png" alt=""><b class="big">TAC admin</b><span class="sp"></span><a href="/" target="_blank">View site ↗</a><a href="#" id="out">Sign out</a></header>
+<nav class="tabs" id="tabs"><button type="button" data-t="site">Schedule &amp; deals</button><button type="button" data-t="games">Giveaways</button><button type="button" data-t="santa">Santa game</button><button type="button" data-t="emails">Emails</button><button type="button" data-t="discord">Discord</button></nav>
 <main>
-<h2 class="big">Schedule</h2>
+<section data-tab="site"><h2 class="big">Schedule</h2>
 <p class="hint">Times as you want them shown (ET). Hosts separated by commas. Days with no slots are hidden on the site.</p>
 <div class="row2" style="margin-bottom:16px"><div><label for="week">Week label (optional)</label><input id="week" placeholder="Week of 22 Dec"></div><div><label for="note">Note under the title</label><input id="note"></div></div>
 <div id="days"></div>
@@ -76,51 +100,75 @@ button:disabled{opacity:.5;cursor:default}
 <div id="deals"></div>
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
-<h2 class="big">Giveaway games</h2>
-<p class="hint">People get a free duck at <a href="/duck-race" target="_blank">tacticalcapital.io/duck-race</a>. For OBS, add a Browser source with <b>https://www.tacticalcapital.io/duck-race?stream=1</b> at 1920×1080. When you press Start, everyone watching sees the same race 10 seconds later. The winner is picked at random by the server.</p>
-<div class="row2" style="margin-bottom:12px"><div><label for="drT">Race title</label><input id="drT" placeholder="TAC Christmas Duck Race"></div><div><label for="drP">Prize</label><input id="drP" placeholder="$100K Lucid account"></div>
-<div><label style="display:flex;align-items:center;gap:10px;margin-top:8px"><input type="checkbox" id="drO" style="width:20px;height:20px">Entries open</label></div><div></div>
-<div><label for="gG">Game</label><select id="gG"><option value="race">Race</option><option value="wheel">Spin the wheel</option></select></div>
-<div><label for="gT">Look</label><select id="gT"><option value="night">Snowy night river</option><option value="day">Sunny river</option><option value="lava">Lava</option><option value="ice">Ice</option><option value="space">Space</option></select></div>
-<div><label for="gR">Racers</label><select id="gR"><option value="duck">Ducks</option><option value="dragon">Dragons</option><option value="penguin">Penguins</option><option value="frog">Frogs</option><option value="custom">Your own picture</option></select></div>
+</section>
+<section data-tab="games" hidden><h2 class="big">Giveaways</h2>
+<div class="gstat" id="gStat">Loading…</div>
+<p class="hint">Entry page: <a href="/giveaway" target="_blank">tacticalcapital.io/giveaway</a> · For OBS add a Browser source at 1920×1080: <code>https://www.tacticalcapital.io/giveaway?stream=1</code> <button class="sm" type="button" id="cpStream">Copy</button></p>
+
+<div class="card step"><h3><span>1</span>The giveaway</h3>
+<div class="row2"><div><label for="drT">Title</label><input id="drT" placeholder="TAC Giveaway"></div><div><label for="drP">Prize</label><input id="drP" placeholder="$100K Lucid account"></div></div>
+<label class="chk"><input type="checkbox" id="drO">Entries open</label>
+</div>
+
+<div class="card step"><h3><span>2</span>Pick the game</h3>
+<select id="gG" hidden><option value="race">Race</option><option value="wheel">Spin the wheel</option><option value="rumble">Rumble</option></select>
+<div class="games" id="gPick">
+<button type="button" data-g="race"><b>🏁 Race</b><span>Ducks, dragons and more race to the finish line</span></button>
+<button type="button" data-g="wheel"><b>🎡 Spin the wheel</b><span>Everyone's name on one big wheel</span></button>
+<button type="button" data-g="rumble"><b>🤼 Rumble</b><span>Last one standing, then a 1v1 final</span></button>
+</div>
+<div class="row2" style="margin-top:14px">
+<div><label for="gT">Look</label><select id="gT"><option value="night">Snowy night</option><option value="day">Sunny</option><option value="lava">Lava</option><option value="ice">Ice</option><option value="space">Space</option></select></div>
 <div><label for="gC">Colours</label><select id="gC"><option value="classic">Classic</option><option value="rainbow">Rainbow</option><option value="player">Players pick their colour</option></select></div>
-<div><label for="gI">Picture link (for "Your own picture": a PNG with a see-through background)</label><input id="gI" placeholder="https://…/racer.png"></div><div></div>
-<div><label for="gL">Race length: <b id="gLv"></b></label><input id="gL" type="range" min="10" max="120" step="5"></div>
+<div data-only="race"><label for="gR">Racers</label><select id="gR"><option value="duck">Ducks</option><option value="dragon">Dragons</option><option value="penguin">Penguins</option><option value="frog">Frogs</option><option value="custom">Your own picture</option></select></div>
+<div data-only="race rumble"><label for="gL">Length: <b id="gLv"></b></label><input id="gL" type="range" min="10" max="120" step="5"></div>
+<div data-only="custom" style="grid-column:1/-1"><label for="gI">Picture link (PNG with a see-through background)</label><input id="gI" placeholder="https://…/racer.png"></div>
+</div>
+<details data-only="race"><summary>Race feel</summary><div class="row2" style="margin-top:10px">
 <div><label for="gS">How spread out they finish: <b id="gSv"></b></label><input id="gS" type="range" min="0" max="100"></div>
 <div><label for="gX">Chaos (lead changes): <b id="gXv"></b></label><input id="gX" type="range" min="0" max="100"></div>
-<div><label for="gB">Comebacks (leaders fade, winners surge late): <b id="gBv"></b></label><input id="gB" type="range" min="0" max="100"></div>
+<div><label for="gB">Comebacks (late surges): <b id="gBv"></b></label><input id="gB" type="range" min="0" max="100"></div></div></details>
+<p class="acts"><button class="w" id="drSave" type="button">Save</button> <button id="gPrev" type="button">Preview ↗</button> <span class="hint" style="margin:0">Preview is a pretend run just for you.</span></p>
 </div>
-<p><button class="sm" id="gPrev" type="button">Preview this look ↗</button> <span class="hint">Opens a pretend run with these settings. Nothing is saved or posted.</span></p>
-<p><button class="sm" id="drSave" type="button">Save game settings</button> <button class="sm" id="drStart" type="button" style="background:#d7262f;border-color:#d7262f;color:#fff">Start</button> <button class="sm" id="drRerun" type="button">Run it again (same entries)</button> <button class="sm" id="drReset" type="button">New giveaway (clears entries)</button> <button class="sm" id="drCsv" type="button">Download CSV</button> <span class="msg" id="drMsg" role="status"></span></p>
-<div id="drTop"></div>
-<div id="drHist"></div>
-<h3 style="margin:18px 0 6px">Entries <span class="hint" id="drCount"></span></h3>
-<input id="drQ" placeholder="Search names or emails" style="max-width:360px">
-<div id="drList" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
 
-<h2 class="big">Santa game</h2>
-<p class="hint">Santa's sleigh flies across the chart at the top of the site. Hit it with the scope for a chance to win. Each visitor gets 3 shots a day and can win once a week. Winners get a code like TAC-4KD9QX, leave their email and Discord username, and claim it in Discord.</p>
+<div class="card step live"><h3><span>3</span>Go live</h3>
+<p class="hint">Put the OBS scene on screen, then press Start. Everyone sees it 10 seconds later. The winner is drawn at random by the server.</p>
+<p class="acts"><button id="drStart" type="button" class="go">▶ Start</button> <button id="drRerun" type="button">Run it again (same entries)</button> <button id="drReset" type="button">New giveaway</button></p>
+<p class="msg" id="drMsg" role="status"></p>
+<div id="drTop"></div>
+</div>
+
+<details class="card" id="entBox"><summary>Entries <span class="hint" id="drCount"></span></summary>
+<p style="margin-top:12px"><input id="drQ" placeholder="Search names or emails" style="max-width:360px"> <button class="sm" id="drCsv" type="button">Download CSV</button></p>
+<div id="drList" style="max-height:380px;overflow:auto;border:1px solid var(--ln);margin:10px 0 0"></div></details>
+<details class="card"><summary>Past results</summary><div id="drHist" style="margin-top:12px"></div></details>
+</section>
+<section data-tab="santa" hidden><h2 class="big">Santa game</h2>
+<p class="hint">Santa's sleigh flies across the chart at the top of the site. Hit it with the scope for a chance to win. Each visitor gets one go a day and can win once a week. Winners get a code like TAC-4KD9QX, leave their email and Discord username, and claim it in Discord.</p>
 <div class="row2" style="margin-bottom:12px"><div><label><input type="checkbox" id="gon" style="width:auto;margin-right:8px">Game on</label></div><div></div>
 <div><label for="gch">Chance to win per hit (%)</label><input id="gch" type="number" min="0" max="100" step="1"></div><div><label for="gmx">Most winners per day</label><input id="gmx" type="number" min="0" max="1000" step="1"></div></div>
 <label for="gpz">Prizes, one per line (a winner gets one at random)</label><textarea id="gpz" rows="4" style="width:100%;font:inherit;background:var(--in,#0d0e10);color:inherit;border:1px solid var(--ln);padding:10px" placeholder="15% off a Lucid Trading account"></textarea>
-<p class="hint" style="margin-top:6px">These save with the Save button at the bottom.</p>
+<p class="hint" style="margin-top:6px">Press <b>Save</b> at the bottom to apply.</p>
 <h3 style="margin:22px 0 6px">Winners <span class="hint" id="wcount"></span></h3>
 <p class="hint">When someone shows their code in Discord, find it here. Tick it once you've given them the prize so it can't be used twice.</p>
 <p><button class="sm" id="loadWins" type="button">Refresh</button></p>
 <div id="wins" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
 
-<h2 class="big">Email list</h2>
-<p class="hint">Everyone who joined through the "free Discord" popup on the site. <span id="lcount"></span></p>
+</section>
+<section data-tab="emails" hidden><h2 class="big">Email list</h2>
+<p class="hint">Everyone who joined through the "free Discord" popup, plus giveaway entrants who ticked the marketing box. <span id="lcount"></span></p>
 <p><button class="sm" id="loadLeads" type="button">Refresh</button> <button class="sm" id="csv" type="button">Download CSV</button></p>
 <div id="leads" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
 
-<h2 class="big">Discord</h2>
+</section>
+<section data-tab="discord" hidden><h2 class="big">Discord</h2>
 <p class="hint">This picture is what gets posted with the schedule. It updates after each save.</p>
 <img id="prev" alt="Schedule picture for Discord" style="display:block;width:100%;border:1px solid var(--ln);margin-bottom:18px;background:#121315;aspect-ratio:16/9">
 <p class="hint">Paste a webhook for each channel: in Discord, Edit channel → Integrations → Webhooks → New webhook → Copy webhook URL. Leave blank to keep the current one.</p>
 <div class="row2"><div><label for="hs">Schedule channel webhook <span class="st" id="hss"></span></label><input id="hs" placeholder="https://discord.com/api/webhooks/…"></div>
 <div><label for="hd">Deals channel webhook <span class="st" id="hds"></span></label><input id="hd" placeholder="https://discord.com/api/webhooks/…"></div></div>
 <p style="margin-top:12px"><button class="sm" id="saveHooks" type="button">Save webhooks</button> <span class="msg" id="hmsg" role="status"></span></p>
+</section>
 </main>
 <div class="bar"><div class="in">
 <label><input type="checkbox" id="ps"> Post schedule to Discord</label>
@@ -231,30 +279,43 @@ $("loadWins").onclick=()=>loadWins();
 let DR=null;
 async function duck(op,args){const m=$("drMsg");try{const j=await api({action:"duck",op:op||"list",args:args||{}});DR=j;const r=j.race;
   if(!op||op==="list"||op==="reset"||op==="rerun"){$("drT").value=r.title;$("drP").value=r.prize;$("drO").checked=r.open;gFill(r.settings||{})}
-  const started=!!r.started_at;$("drStart").disabled=started;$("drCount").textContent=`${j.ducks.length.toLocaleString()} / 1,000 · round ${r.round}${started?" · race ran "+new Date(r.started_at).toLocaleString():""}`;
+  const started=!!r.started_at;$("drStart").disabled=started;$("gStat").innerHTML=`<span class="${r.open?"on":""}">${r.open?"Entries open":"Entries closed"}</span><span>${j.ducks.length.toLocaleString()} / 1,000 entries</span><span>${({race:"🏁 Race",wheel:"🎡 Wheel",rumble:"🤼 Rumble"})[(r.settings||{}).game||"race"]}</span>${started?`<span class="red">Ran ${new Date(r.started_at).toLocaleTimeString()}: press Run it again or New giveaway</span>`:`<span class="on">Ready to start</span>`}`;$("drCount").textContent=`${j.ducks.length.toLocaleString()} / 1,000 · round ${r.round}${started?" · race ran "+new Date(r.started_at).toLocaleString():""}`;
   $("drTop").innerHTML=r.top?`<div style="border:1px solid #4a3d12;background:#16130a;padding:12px 14px;margin:6px 0"><b>Result</b>${r.top.map((d,i)=>`<div>${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} · <span style="color:var(--mut)">${esc(d.email)}</span></div>`).join("")}</div>`:"";
-  $("drHist").innerHTML=(j.history||[]).length?`<h3 style="margin:18px 0 6px">Past results</h3><div style="max-height:220px;overflow:auto;border:1px solid var(--ln)">${j.history.map(h=>`<div style="padding:8px 12px;border-bottom:1px solid var(--ln);font-size:14px"><b>${esc(h.title||"")}</b> · ${h.game==="wheel"?"Wheel":"Race"} · round ${h.round}, run ${h.run} · <span style="color:var(--mut)">${h.at?new Date(h.at).toLocaleString():""}</span><br>${(h.top||[]).map((d,i)=>`${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} <span style="color:var(--mut)">${esc(d.email)}</span>`).join(" · ")}</div>`).join("")}</div>`:"";
+  $("drHist").innerHTML=(j.history||[]).length?`<div style="max-height:300px;overflow:auto;border:1px solid var(--ln)">${j.history.map(h=>`<div style="padding:8px 12px;border-bottom:1px solid var(--ln);font-size:14px"><b>${esc(h.title||"")}</b> · ${({wheel:"Wheel",rumble:"Rumble"})[h.game]||"Race"} · round ${h.round}, run ${h.run} · <span style="color:var(--mut)">${h.at?new Date(h.at).toLocaleString():""}</span><br>${(h.top||[]).map((d,i)=>`${["🥇","🥈","🥉"][i]} #${d.num} ${esc(d.name)} <span style="color:var(--mut)">${esc(d.email)}</span>`).join(" · ")}</div>`).join("")}</div>`:`<p class="hint" style="margin:0">Results show here after each run.</p>`;
   drList();if(op&&op!=="list"){m.className="msg ok";m.textContent={settings:"Saved.",start:"Starting in 10 seconds!",reset:"New giveaway ready. Entries are open.",rerun:"Ready to run again with the same entries. Press Start when you're live.",remove:"Entry removed."}[op]||"Done."}}
   catch(e){m.className="msg bad";m.textContent=e.message}}
 function drList(){if(!DR)return;const q=$("drQ").value.trim().toLowerCase(),l=DR.ducks.filter(d=>!q||d.name.toLowerCase().includes(q)||d.email.includes(q)||String(d.num)===q);const started=!!DR.race.started_at;
-  $("drList").innerHTML=l.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${l.slice(0,300).map(d=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:7px 10px;font-weight:700">#${d.num}</td><td style="padding:7px 10px">${esc(d.name)}</td><td style="padding:7px 10px;color:var(--mut)">${esc(d.email)}</td><td style="padding:7px 10px;text-align:right">${started?"":`<button class="sm" type="button" data-rm="${d.num}">Remove</button>`}</td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No ducks yet.</p>`;
+  $("drList").innerHTML=l.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${l.slice(0,300).map(d=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:7px 10px;font-weight:700">#${d.num}</td><td style="padding:7px 10px">${esc(d.name)}</td><td style="padding:7px 10px;color:var(--mut)">${esc(d.email)}${d.marketing?' <span title="Said yes to marketing emails" style="color:var(--ok)">✓ marketing</span>':""}</td><td style="padding:7px 10px;text-align:right">${started?"":`<button class="sm" type="button" data-rm="${d.num}">Remove</button>`}</td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No ducks yet.</p>`;
   $("drList").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(confirm("Remove duck #"+b.dataset.rm+"?"))duck("remove",{num:+b.dataset.rm})})}
 $("drQ").oninput=drList;
 function gVals(){return{game:$("gG").value,theme:$("gT").value,racer:$("gR").value,colors:$("gC").value,img:$("gI").value.trim(),len:+$("gL").value,spread:+$("gS").value,chaos:+$("gX").value,comeback:+$("gB").value}}
 function gLabels(){$("gLv").textContent=$("gL").value+"s";$("gSv").textContent=$("gS").value;$("gXv").textContent=$("gX").value;$("gBv").textContent=$("gB").value}
-function gFill(g){$("gG").value=g.game||"race";$("gT").value=g.theme||"night";$("gR").value=g.racer||"duck";$("gC").value=g.colors||"classic";$("gI").value=g.img||"";$("gL").value=g.len||30;$("gS").value=g.spread??40;$("gX").value=g.chaos??50;$("gB").value=g.comeback??30;gLabels()}
+function gFill(g){$("gG").value=g.game||"race";$("gT").value=g.theme||"night";$("gR").value=g.racer||"duck";$("gC").value=g.colors||"classic";$("gI").value=g.img||"";$("gL").value=g.len||30;$("gS").value=g.spread??40;$("gX").value=g.chaos??50;$("gB").value=g.comeback??30;gLabels();gShow()}
 ["gL","gS","gX","gB"].forEach(i=>$(i).oninput=gLabels);gFill({});
-$("gPrev").onclick=()=>{const q=new URLSearchParams(Object.assign({preview:1,n:Math.max(40,(DR&&DR.ducks.length)||120)},gVals()));open("/duck-race?"+q,"_blank")};
+$("gPrev").onclick=()=>{const q=new URLSearchParams(Object.assign({preview:1,n:Math.max(40,(DR&&DR.ducks.length)||120)},gVals()));open("/giveaway?"+q,"_blank")};
 $("drSave").onclick=()=>duck("settings",{title:$("drT").value,prize:$("drP").value,open:$("drO").checked,settings:gVals()});
 $("drRerun").onclick=()=>{if(confirm("Run it again with the same entries? The last result is saved in Past results."))duck("rerun")};
 $("drStart").onclick=()=>{if(confirm("Start now? Entries close and the winner is drawn. Save your settings first if you changed them."))duck("start")};
 $("drReset").onclick=()=>{if(confirm("Start a new giveaway? Everyone in this one is cleared (results stay in Past results, emails stay in the email list)."))duck("reset")};
-$("drCsv").onclick=()=>{if(!DR)return;const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["duck","name","email","joined"],...DR.ducks.map(d=>[d.num,d.name,d.email,d.at])].map(r=>r.map(q).join(",")).join("\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-duck-race.csv";a.click()};
+$("drCsv").onclick=()=>{if(!DR)return;const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["number","name","email","marketing ok","joined"],...DR.ducks.map(d=>[d.num,d.name,d.email,d.marketing?"yes":"no",d.at])].map(r=>r.map(q).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-giveaway.csv";a.click()};
 $("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["name","email","joined"],...LEADS.map(l=>[l.name,l.email,l.at])].map(r=>r.map(q).join(",")).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-email-list.csv";a.click()};
 // only a schedule edit ticks "Post schedule"; prizes, deals and settings save quietly
 ["days","week","note"].forEach(i=>{const e=$(i);["input","change","click"].forEach(t=>e.addEventListener(t,ev=>{if(t!=="click"||ev.target.closest("button"))$("ps").checked=true}))});
+
+// tabs
+function tab(t){document.querySelectorAll("[data-tab]").forEach(x=>x.hidden=x.dataset.tab!==t);document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  document.querySelector(".bar").hidden=!(t==="site"||t==="santa");document.querySelectorAll(".bar label").forEach(l=>l.hidden=t!=="site");try{localStorage.setItem("tacTab",t)}catch(e){}scrollTo(0,0)}
+document.getElementById("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b)tab(b.dataset.t)};
+tab((()=>{try{return localStorage.getItem("tacTab")||"site"}catch(e){return "site"}})());
+// game picker shows only the settings that apply
+function gShow(){const g=document.getElementById("gG").value,r=document.getElementById("gR").value;
+  document.querySelectorAll("#gPick [data-g]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));
+  document.querySelectorAll("[data-only]").forEach(el=>{const k=el.dataset.only.split(" ");el.hidden=!(k.includes(g)||(k.includes("custom")&&g==="race"&&r==="custom"))})}
+document.getElementById("gPick").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;document.getElementById("gG").value=b.dataset.g;gShow()};
+document.getElementById("gR").addEventListener("change",gShow);
+document.getElementById("cpStream").onclick=async e=>{try{await navigator.clipboard.writeText("https://www.tacticalcapital.io/giveaway?stream=1");e.target.textContent="Copied"}catch(x){}setTimeout(()=>e.target.textContent="Copy",1400)};
 if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});
 </script>
 </body></html>

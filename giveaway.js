@@ -21,7 +21,7 @@ function cfg() {
   if (PREVIEW) for (const k of ["game", "theme", "racer", "colors", "img", "len", "spread", "chaos", "comeback"]) if (Q.has(k)) s[k] = Q.get(k);
   const racer = NOUN[s.racer] ? s.racer : "duck";
   return {
-    game: PREVIEW ? (s.game || "race") : ((S && S.game) || s.game || "race"),
+    game: (g => ["race", "wheel", "rumble"].includes(g) ? g : "race")(PREVIEW ? s.game : ((S && S.game) || s.game)),
     theme: THEMES[s.theme] ? s.theme : "night", racer, colors: ["classic", "rainbow", "player"].includes(s.colors) ? s.colors : "classic",
     img: /^https:\/\//.test(s.img || "") ? s.img : "",
     len: clamp(s.len, 10, 120, 30), spread: clamp(s.spread, 0, 100, 40), chaos: clamp(s.chaos, 0, 100, 50), comeback: clamp(s.comeback, 0, 100, 30),
@@ -29,8 +29,9 @@ function cfg() {
 }
 const SPIN = 9;
 const tail = () => 2 + cfg().spread / 100 * 24;
-const endT = () => cfg().game === "wheel" ? SPIN + 2 : cfg().len + tail();
-const revealT = () => cfg().game === "wheel" ? SPIN + .4 : cfg().len + 1.5;
+const FINAL = 7;
+const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "rumble" ? c.len + FINAL + 3 : c.len + tail(); };
+const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "rumble" ? c.len + FINAL + .8 : c.len + 1.5; };
 
 // ---------- state ----------
 let off = 0, ducks = [], byNum = new Map(), finish = null, rank = new Map(), startMs = null, replayAt = null, me = null, lastLoad = 0;
@@ -48,25 +49,25 @@ function apply(j) {
   finish = j.finish || null; rank = new Map((finish || []).map((n, i) => [n, i]));
   startMs = j.started_at ? new Date(j.started_at).getTime() : null;
   try { me = JSON.parse(ls.get("tacDuck") || "null"); if (me && me.round !== j.round) me = null; } catch (e) { me = null; }
-  const c = cfg(), noun = NOUN[c.racer], wheel = c.game === "wheel";
-  $("title").textContent = j.title || "TAC Duck Race"; document.title = (j.title || "TAC Duck Race") + " · Tactical Capital";
+  const c = cfg(), wheel = c.game === "wheel", rum = c.game === "rumble", noun = rum ? "wrestler" : NOUN[c.racer];
+  $("title").textContent = j.title || "TAC Giveaway"; document.title = (j.title || "TAC Giveaway") + " · Tactical Capital";
   $("prize").innerHTML = j.prize ? `Prize: <b>${esc(j.prize)}</b>` : "";
   $("count").textContent = `${j.ducks.length.toLocaleString()} / ${j.max.toLocaleString()} ${wheel ? "entries" : noun + "s"}`;
-  $("gH").textContent = `Get your ${wheel ? "spot" : noun}`; $("fH").textContent = `Find your ${wheel ? "spot" : noun}`;
-  $("gS").textContent = wheel ? "Free. One entry per email, up to 1,000. Your name goes on the wheel." : `Free. One ${noun} per email, up to 1,000. Name it something you'll spot on stream.`;
-  $("nmL").textContent = wheel ? "Your name" : `${noun[0].toUpperCase() + noun.slice(1)} name`;
-  $("go").textContent = wheel ? "Put me on the wheel 🎡" : `Get my ${noun} ${{ duck: "🦆", dragon: "🐉", penguin: "🐧", frog: "🐸", custom: "🏁" }[c.racer]}`;
-  $("waitH").textContent = wheel ? "The wheel is ready" : `${noun[0].toUpperCase() + noun.slice(1)}s at the start`;
-  $("swW").hidden = c.colors !== "player" || wheel;
+  $("gH").textContent = rum ? "Enter the rumble" : `Get your ${wheel ? "spot" : noun}`; $("fH").textContent = `Find your ${wheel ? "spot" : noun}`;
+  $("gS").textContent = wheel ? "Free. One entry per email, up to 1,000. Your name goes on the wheel." : rum ? "Free. One wrestler per email, up to 1,000. Last one standing wins." : `Free. One ${noun} per email, up to 1,000. Name it something you'll spot on stream.`;
+  $("nmL").textContent = wheel ? "Your name" : rum ? "Wrestler name" : `${noun[0].toUpperCase() + noun.slice(1)} name`;
+  $("go").textContent = wheel ? "Put me on the wheel 🎡" : rum ? "Enter the rumble 🤼" : `Get my ${noun} ${{ duck: "🦆", dragon: "🐉", penguin: "🐧", frog: "🐸", custom: "🏁" }[c.racer]}`;
+  $("waitH").textContent = wheel ? "The wheel is ready" : rum ? "The ring is ready" : `${noun[0].toUpperCase() + noun.slice(1)}s at the start`;
+  $("swW").hidden = c.colors !== "player";
   const now = Date.now() + off;
   const phase = !startMs ? (j.open ? "open" : "closed") : (now < startMs ? "soon" : now < startMs + endT() * 1000 ? "racing" : "done");
   const st = $("state");
   st.className = "chip " + ({ open: "", closed: "closed", soon: "racing", racing: "racing", done: "closed" }[phase]);
-  st.querySelector("span").textContent = { open: "Entries open", closed: "Entries closed", soon: "Starting now", racing: wheel ? "Spinning now" : "Racing now", done: wheel ? "Spun" : "Race finished" }[phase];
+  st.querySelector("span").textContent = { open: "Entries open", closed: "Entries closed", soon: "Starting now", racing: wheel ? "Spinning now" : rum ? "Rumble on" : "Racing now", done: wheel ? "Spun" : rum ? "Rumble over" : "Race finished" }[phase];
   $("go").disabled = phase !== "open";
   $("waitTxt").textContent = j.open ? `It runs live on stream. Grab your free ${wheel ? "spot" : noun} below.` : "Entries are closed. It starts soon.";
   $("ttl").hidden = !STREAM;
-  $("ttl").innerHTML = `${esc(j.title)}<small>${j.prize ? "Prize: " + esc(j.prize) + " · " : ""}${j.ducks.length.toLocaleString()} ${wheel ? "entries" : noun + "s"}${!startMs ? " · enter at tacticalcapital.io/duck-race" : ""}</small>`;
+  $("ttl").innerHTML = `${esc(j.title)}<small>${j.prize ? "Prize: " + esc(j.prize) + " · " : ""}${j.ducks.length.toLocaleString()} ${wheel ? "entries" : noun + "s"}${!startMs ? " · enter at tacticalcapital.io/giveaway" : ""}</small>`;
   showMine(); renderList();
 }
 setInterval(() => {
@@ -183,12 +184,12 @@ function frame() {
   const c = cfg(), th = THEMES[c.theme], now = Date.now() + off, tt = performance.now() / 1000;
   let t = -1; if (replayAt !== null) t = (Date.now() - replayAt) / 1000; else if (startMs) t = (now - startMs) / 1000;
   const live = t >= 0 && !!finish;
-  if (c.game === "wheel") drawWheel(c, th, t, live, tt); else drawRace(c, th, t, live, tt);
+  if (c.game === "wheel") drawWheel(c, th, t, live, tt); else if (c.game === "rumble") drawRumble(c, th, t, live, tt); else drawRace(c, th, t, live, tt);
   // overlays
   $("ovWait").hidden = !!startMs || replayAt !== null;
   const cd = $("ovCd");
   if (t < 0 && t > -11 && (startMs || replayAt !== null)) { cd.hidden = false; $("cdN").textContent = Math.ceil(-t); $("cdN").className = "cd"; }
-  else if (t >= 0 && t < 1.2 && c.game !== "wheel") { cd.hidden = false; $("cdN").textContent = "GO!"; $("cdN").className = "cd go"; }
+  else if (t >= 0 && t < 1.2 && c.game !== "wheel") { cd.hidden = false; $("cdN").textContent = c.game === "rumble" ? "FIGHT!" : "GO!"; $("cdN").className = "cd go"; }
   else cd.hidden = true;
   if (live && t > revealT()) showPod(c); else $("ovPod").hidden = true;
 }
@@ -268,6 +269,97 @@ function drawWheel(c, th, t, live, tt) {
   } else wn.hidden = true;
 }
 
+// ---------- the rumble ----------
+// Elimination order is the finish order backwards. Up to CAP fight at once; one comes in as one goes out.
+// The final two fight a 1v1 showdown and the runner-up is thrown out last.
+let plan = null, planKey = "";
+function rumblePlan(c) {
+  const key = (finish || []).join(",") + "|" + c.len + "|" + (W < 700); if (planKey === key) return plan; planKey = key;
+  if (!finish || finish.length < 2) return plan = null;
+  const N = finish.length, D = c.len, L = finish.slice().reverse(), CAP = Math.min(N, W < 700 ? 12 : 20), m = new Map();
+  L.forEach((n, j) => {
+    const out = j < N - 2 ? D * (j + 1) / (N - 1) : j === N - 2 ? D + FINAL - .6 : Infinity;
+    let inn = j < CAP ? 0 : D * (j - CAP + 1) / (N - 1) + .15;
+    if (j >= N - 2 && N > CAP) inn = rnd(n * 4.4) * D * .3; // the final two came in early and survived
+    m.set(n, { n, inn, out, j });
+  });
+  return plan = { N, D, m, order: L };
+}
+const SKIN = ["#f1d3b8", "#e0b48e", "#c68b5f", "#9a6440", "#6b4128"];
+function wrestler(col, skin, s, pose, flip) {
+  // an original little wrestler: head, singlet, arms, boots
+  cx.save(); cx.scale(flip ? -1 : 1, 1);
+  cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.ellipse(0, s * .52, s * .38, s * .1, 0, 0, 7); cx.fill();
+  cx.strokeStyle = skin; cx.lineCap = "round"; cx.lineWidth = s * .13;
+  const up = pose === "win" ? -1 : pose === "punch" ? .2 : .55;
+  cx.beginPath(); cx.moveTo(-s * .2, -s * .05); cx.lineTo(-s * .36, s * (up < 0 ? -.45 : .12)); cx.moveTo(s * .2, -s * .05); cx.lineTo(pose === "punch" ? s * .55 : s * .36, s * (up < 0 ? -.45 : pose === "punch" ? -.05 : .12)); cx.stroke();
+  cx.fillStyle = col; cx.beginPath(); cx.roundRect(-s * .22, -s * .15, s * .44, s * .5, s * .12); cx.fill();
+  cx.fillStyle = "#111"; cx.fillRect(-s * .2, s * .38, s * .16, s * .12); cx.fillRect(s * .04, s * .38, s * .16, s * .12);
+  cx.fillStyle = skin; cx.beginPath(); cx.arc(0, -s * .32, s * .17, 0, 7); cx.fill();
+  cx.fillStyle = "#111"; cx.fillRect(-s * .17, -s * .36, s * .34, s * .05);
+  cx.restore();
+}
+function drawRumble(c, th, t, live, tt) {
+  const P = live ? rumblePlan(c) : null, mob = W < 700;
+  const bg = cx.createRadialGradient(W / 2, H * .5, 10, W / 2, H * .5, Math.max(W, H) * .7); bg.addColorStop(0, shade(th.water[1], .05)); bg.addColorStop(1, th.sky[0]); cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+  // crowd
+  for (let i = 0; i < 260; i++) { const a = rnd(i * 1.7) * Math.PI * 2, r = .43 + rnd(i * 2.3) * .1, x = W / 2 + Math.cos(a) * W * r * 1.05, y = H * .55 + Math.sin(a) * H * r * .95;
+    cx.fillStyle = (rnd(i + Math.floor(tt * 2)) > .985) ? "#fff" : `hsla(${rnd(i) * 360},20%,${25 + rnd(i * 3) * 20}%,.9)`; cx.beginPath(); cx.arc(x, y, 3 + rnd(i * 5) * 2, 0, 7); cx.fill(); }
+  const side = Math.min(W * (mob ? .86 : .6), H * .74), x0 = W / 2 - side / 2, y0 = H * .58 - side * .4, sy = .8;
+  const RX = (x) => x0 + x * side, RY = (y) => y0 + y * side * sy;
+  cx.fillStyle = "#1a1c20"; cx.fillRect(x0 - 18, y0 - 18, side + 36, side * sy + 36);
+  cx.fillStyle = shade(th.water[0], -.35); cx.fillRect(x0, y0, side, side * sy);
+  cx.strokeStyle = "rgba(255,255,255,.08)"; cx.lineWidth = 2; cx.strokeRect(x0 + side * .06, y0 + side * .06 * sy, side * .88, side * .88 * sy);
+  cx.fillStyle = "rgba(255,255,255,.12)"; cx.font = `900 italic ${Math.round(side * .16)}px Archivo,Arial`; cx.textAlign = "center"; cx.fillText("TAC", W / 2, y0 + side * sy * .58);
+  for (const [k, col] of [[4, "#d7262f"], [9, "#f2f2f0"], [14, "#d7262f"]]) { cx.strokeStyle = col; cx.lineWidth = 2.5; cx.strokeRect(x0 - k, y0 - k, side + 2 * k, side * sy + 2 * k); }
+  for (const [px, py] of [[x0 - 14, y0 - 14], [x0 + side + 14, y0 - 14], [x0 - 14, y0 + side * sy + 14], [x0 + side + 14, y0 + side * sy + 14]]) { cx.fillStyle = "#c7cbd0"; cx.beginPath(); cx.arc(px, py, 7, 0, 7); cx.fill(); }
+  const s = Math.max(18, Math.min(52, side / (mob ? 9 : 9.5)));
+  const lb = $("lb"), wn = $("wn");
+  if (!P || t < 0) { lb.hidden = true; wn.hidden = true;
+    const n = Math.min(ducks.length, mob ? 12 : 20);
+    for (let i = 0; i < n; i++) { const d = ducks[i], x = RX(.12 + (i % 5) * .19), y = RY(.15 + Math.floor(i / 5) * .22) + Math.sin(tt * 2 + i) * 2; cx.save(); cx.translate(x, y); wrestler(c.colors === "player" && d.color ? d.color : RAINBOW[d.n % 10], SKIN[d.n % 5], s, "", i % 2); cx.restore(); }
+    return; }
+  const finalOn = t >= P.D, inRing = [];
+  for (const d of ducks) { const f = P.m.get(d.n); if (!f) continue; if (t >= f.inn && t < f.out + 1) inRing.push([d, f]); }
+  const colOf = (d) => c.colors === "player" && d.color ? d.color : c.colors === "classic" ? (d.n % 2 ? "#d7262f" : "#c7cbd0") : RAINBOW[d.n % 10];
+  const posOf = (d, f, t) => {
+    if (finalOn && f.j >= P.N - 2) { const a = f.j === P.N - 1 ? -1 : 1, k = t - P.D, near = .5 + a * (.17 - .1 * Math.max(0, Math.sin(k * 4)));
+      return [near, .5 + Math.sin(k * 2 + a) * .05]; }
+    return [.5 + .36 * Math.sin(t * .55 * (d.w1 + .3) + d.ph), .5 + .34 * Math.sin(t * .45 * (d.w2 + .2) + d.ph * 1.3)];
+  };
+  const drawList = [];
+  for (const [d, f] of inRing) {
+    let [x, y] = posOf(d, f, Math.min(t, f.out)); let z = 0, rot = 0, a = 1;
+    if (t < f.inn + .6) { const u = (t - f.inn) / .6; y = 1.15 - (1.15 - y) * u; } // walks in from the aisle
+    if (t >= f.out) { const u = (t - f.out) / .9, dx = x - .5, dy = y - .5, l = Math.hypot(dx, dy) || 1; x += dx / l * u * .75; y += dy / l * u * .75; z = Math.sin(Math.PI * Math.min(1, u)) * .25; rot = u * 7; a = Math.max(0, 1 - u * .9); }
+    else if (t > f.out - .35) { x += Math.sin(t * 60) * .006; }
+    drawList.push({ d, f, x, y, z, rot, a });
+  }
+  drawList.sort((p, q) => p.y - q.y);
+  const big = finalOn ? 1.9 : 1;
+  for (const o of drawList) {
+    const X = RX(o.x), Y = RY(o.y) - o.z * side, isMe = me && me.num === o.d.n, sz = s * big;
+    cx.save(); cx.globalAlpha = o.a; cx.translate(X, Y); cx.rotate(o.rot);
+    if (isMe) { cx.strokeStyle = "#fff"; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(0, sz * .5, sz * .45, sz * .14, 0, 0, 7); cx.stroke(); }
+    const winPose = finalOn && t > P.D + FINAL - .2 && o.f.j === P.N - 1, punch = finalOn && o.f.j >= P.N - 2 && Math.sin((t - P.D) * 4 + (o.f.j === P.N - 1 ? 0 : Math.PI)) > .6;
+    wrestler(colOf(o.d), SKIN[o.d.n % 5], sz, winPose ? "win" : punch ? "punch" : "", finalOn ? o.f.j === P.N - 2 : o.x > .5);
+    cx.restore();
+    if ((inRing.length <= 14 || finalOn || isMe) && o.a > .5) { cx.font = `800 ${finalOn ? 16 : 11}px Barlow,Arial`; cx.textAlign = "center"; const txt = `#${o.d.n} ${o.d.name}`, w = cx.measureText(txt).width + 10;
+      cx.fillStyle = isMe ? "#d7262f" : "rgba(8,10,12,.75)"; cx.fillRect(X - w / 2, Y + sz * .58, w, finalOn ? 20 : 15); cx.fillStyle = "#fff"; cx.fillText(txt, X, Y + sz * .58 + (finalOn ? 15 : 11)); }
+  }
+  // hits in the final
+  if (finalOn && t < P.D + FINAL - .6) { const k = (t - P.D) * 4; if (Math.sin(k) > .92 || Math.sin(k + Math.PI) > .92) { cx.fillStyle = "#ffd23f"; cx.font = "900 italic 34px Archivo,Arial"; cx.textAlign = "center"; cx.fillText(["POW!", "BAM!", "WHAM!"][Math.floor(k / Math.PI) % 3], W / 2, RY(.32)); } }
+  // banner and feed
+  if (finalOn || t > P.D - 1.2) { const a = byNum.get(finish[0]), b = byNum.get(finish[1]); wn.hidden = false; wn.textContent = a && b ? `FINAL SHOWDOWN · ${b.name} vs ${a.name}` : "FINAL SHOWDOWN"; } else wn.hidden = true;
+  if (t < P.D + FINAL + .5) {
+    const gone = P.order.filter((n) => P.m.get(n).out <= t), left = P.N - gone.length;
+    let h = `<b>${finalOn ? "FINAL TWO" : `IN THE RING ${drawList.filter((o) => t < o.f.out).length} · LEFT ${left.toLocaleString()}`}</b>`;
+    h += gone.slice(-5).reverse().map((n) => { const d = byNum.get(n); return d ? `<div class="${me && me.num === n ? "me" : ""}"><span>❌</span><span>#${d.n} ${esc(d.name)}</span></div>` : ""; }).join("");
+    if (me && P.m.has(me.num)) { const f = P.m.get(me.num); if (f.out <= t && f.j < P.N - 1) h += `<div class="you">You're out: ${ordn(P.N - f.j)}</div>`; else if (t >= f.inn) h += `<div class="you">You're still in!</div>`; else h += `<div class="you">Waiting to come in…</div>`; }
+    lb.hidden = false; lb.innerHTML = h;
+  } else lb.hidden = true;
+}
+
 // ---------- results ----------
 const shown = () => !!(finish && startMs && Date.now() + off >= startMs + revealT() * 1000);
 let wasShown = false, podFor = null;
@@ -277,7 +369,7 @@ function showPod(c) {
   $("pW").textContent = w.name; $("pN").textContent = "#" + w.n + (me && me.num === w.n && replayAt === null ? " · that's YOU!" : "");
   $("pL").innerHTML = c.game === "wheel" ? "" : finish.slice(1, 5).map((n, i) => { const d = byNum.get(n); return d ? `<li><span>${["2nd", "3rd", "4th", "5th"][i]}</span><span>#${d.n} ${esc(d.name)}</span></li>` : ""; }).join("");
   $("pL").hidden = c.game === "wheel";
-  $("replay").textContent = c.game === "wheel" ? "Watch the spin again" : "Watch the race again";
+  $("replay").textContent = c.game === "wheel" ? "Watch the spin again" : c.game === "rumble" ? "Watch the rumble again" : "Watch the race again";
   $("replay").hidden = STREAM; o.hidden = false; if (!window.__conf) { window.__conf = 1; confetti(); }
 }
 $("replay").onclick = () => { replayAt = Date.now() + 3500; cam = -.05; $("ovPod").hidden = true; podFor = null; window.__conf = 0; };
@@ -298,7 +390,7 @@ function showMine() {
   $("mineN").textContent = `#${me.num} ${me.name}`;
   const wheel = c.game === "wheel";
   $("mineT").textContent = shown() ? (finish[0] === me.num ? "🏆 You won!" : wheel ? "Not this time. Good luck next one!" : `Finished ${ordn(finish.indexOf(me.num) + 1)} of ${finish.length.toLocaleString()}`)
-    : wheel ? "You're on the wheel." : "You're in. Look for the white ring on stream.";
+    : wheel ? "You're on the wheel." : c.game === "rumble" ? "You're in the rumble. Look for the white ring on stream." : "You're in. Look for the white ring on stream.";
 }
 let pick = "";
 $("sw").innerHTML = PICK.map((c) => `<button type="button" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="false"></button>`).join("");
@@ -306,7 +398,7 @@ $("sw").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) retur
 $("f").onsubmit = async (e) => {
   e.preventDefault(); const b = $("go"), m = $("msg"); b.disabled = true; m.textContent = "";
   try {
-    const r = await fetch("/api/duck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("nm").value, email: $("em").value, color: pick, website: e.target.website.value }) });
+    const r = await fetch("/api/duck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("nm").value, email: $("em").value, color: pick, marketing: $("mkt").checked, website: e.target.website.value }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || "Try again.");
     me = { num: j.num, name: j.name, round: S.round, color: pick }; ls.set("tacDuck", JSON.stringify(me));
     m.style.color = "#3fd07f"; m.textContent = j.again ? `That email is already in as #${j.num}.` : `You're #${j.num}! Good luck.`; $("f").reset(); load();
@@ -316,7 +408,7 @@ $("f").onsubmit = async (e) => {
 function renderList() {
   const q = $("q").value.trim().toLowerCase(), all = ducks, wheel = cfg().game === "wheel";
   const l = q ? all.filter((d) => String(d.n) === q.replace("#", "") || d.name.toLowerCase().includes(q)) : all;
-  $("findS").textContent = `${all.length.toLocaleString()} in this ${wheel ? "giveaway" : "race"}.`;
+  $("findS").textContent = `${all.length.toLocaleString()} in this ${wheel ? "giveaway" : cfg().game === "rumble" ? "rumble" : "race"}.`;
   $("list").innerHTML = l.length ? l.slice(0, 200).map((d) => `<div class="${me && me.num === d.n ? "me" : ""}"><span>#${d.n}</span><span>${esc(d.name)}${shown() && rank.has(d.n) ? (rank.get(d.n) === 0 ? " · 🏆 Winner" : wheel ? "" : ` · ${ordn(rank.get(d.n) + 1)}`) : ""}</span></div>`).join("") + (l.length > 200 ? `<p>Showing 200 of ${l.length.toLocaleString()}. Search to narrow it down.</p>` : "")
     : `<p>${all.length ? "Nothing matches that." : "No one yet. Be the first."}</p>`;
 }
