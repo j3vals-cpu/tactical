@@ -76,6 +76,17 @@ button:disabled{opacity:.5;cursor:default}
 <div id="deals"></div>
 <button class="sm" id="addDeal" type="button">+ Add a firm</button>
 
+<h2 class="big">Santa game</h2>
+<p class="hint">Santa's sleigh flies across the chart at the top of the site. Hit it with the scope for a chance to win. Each visitor gets 3 shots a day and can win once a week. Winners get a code like TAC-4KD9QX, leave their email and Discord username, and claim it in Discord.</p>
+<div class="row2" style="margin-bottom:12px"><div><label><input type="checkbox" id="gon" style="width:auto;margin-right:8px">Game on</label></div><div></div>
+<div><label for="gch">Chance to win per hit (%)</label><input id="gch" type="number" min="0" max="100" step="1"></div><div><label for="gmx">Most winners per day</label><input id="gmx" type="number" min="0" max="1000" step="1"></div></div>
+<label for="gpz">Prizes, one per line (a winner gets one at random)</label><textarea id="gpz" rows="4" style="width:100%;font:inherit;background:var(--in,#0d0e10);color:inherit;border:1px solid var(--ln);padding:10px" placeholder="15% off a Lucid Trading account"></textarea>
+<p class="hint" style="margin-top:6px">These save with the Save button at the bottom.</p>
+<h3 style="margin:22px 0 6px">Winners <span class="hint" id="wcount"></span></h3>
+<p class="hint">When someone shows their code in Discord, find it here. Tick it once you've given them the prize so it can't be used twice.</p>
+<p><button class="sm" id="loadWins" type="button">Refresh</button></p>
+<div id="wins" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
+
 <h2 class="big">Email list</h2>
 <p class="hint">Everyone who joined through the "free Discord" popup on the site. <span id="lcount"></span></p>
 <p><button class="sm" id="loadLeads" type="button">Refresh</button> <button class="sm" id="csv" type="button">Download CSV</button></p>
@@ -115,7 +126,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"]]){$(
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();loadLeads();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();loadWins();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -153,6 +164,7 @@ function fill(){
     box.append(c);
   }
   const db=$("deals");db.innerHTML="";(S.deals||[]).forEach(d=>db.append(dealEl(d)));
+  const g=S.game||{};$("gon").checked=!!S.game&&g.on!==false;$("gch").value=g.chance??10;$("gmx").value=g.max??10;$("gpz").value=(g.prizes||[]).join("\n");
 }
 $("addDeal").onclick=()=>$("deals").append(dealEl());
 
@@ -163,7 +175,8 @@ function collect(){
   const deals=[...document.querySelectorAll("#deals .deal")].map(r=>({m:r.querySelector(".m").value,n:r.querySelector(".n").value.trim(),o:r.querySelector(".o").value.replace(/%/g,"").trim(),w:r.querySelector(".w").value.trim(),u:r.querySelector(".u").value.trim(),l:r.querySelector(".l").value.trim()})).filter(d=>d.n);
   const bad=deals.find(d=>d.u&&!/^https:\/\//i.test(d.u));
   if(bad)throw new Error(`The link for ${bad.n} needs to start with https://`);
-  return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",days,deals};
+  const game={on:$("gon").checked,chance:Number($("gch").value||0),max:Number($("gmx").value||0),prizes:$("gpz").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+  return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",days,deals,game};
 }
 $("save").onclick=async()=>{
   const m=$("smsg");let data;
@@ -188,6 +201,11 @@ async function loadLeads(){try{const j=await api({action:"leads"});LEADS=j.leads
   $("lcount").textContent=`${LEADS.length} so far.`;
   $("leads").innerHTML=LEADS.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${LEADS.map(l=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:8px 10px">${esc(l.name||"")}</td><td style="padding:8px 10px">${esc(l.email)}</td><td style="padding:8px 10px;color:var(--mut);white-space:nowrap">${new Date(l.at).toLocaleString()}</td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No sign-ups yet.</p>`}catch(e){$("lcount").textContent=e.message}}
 $("loadLeads").onclick=loadLeads;
+async function loadWins(redeem){try{const j=await api({action:"wins",redeem});const W=j.wins||[];
+  $("wcount").textContent=`${W.length} so far, ${W.filter(w=>w.redeemed).length} given out.`;
+  $("wins").innerHTML=W.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${W.map(w=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:8px 10px;font-weight:700;white-space:nowrap">${esc(w.code)}</td><td style="padding:8px 10px">${esc(w.prize)}</td><td style="padding:8px 10px">${w.claimed?esc(w.discord)+"<br><span style='color:var(--mut)'>"+esc(w.email)+"</span>":"<span style='color:var(--mut)'>Not claimed yet</span>"}</td><td style="padding:8px 10px;color:var(--mut);white-space:nowrap">${new Date(w.at).toLocaleString()}</td><td style="padding:8px 10px;white-space:nowrap"><label><input type="checkbox" data-r="${esc(w.code)}" ${w.redeemed?"checked":""} style="width:auto"> Given</label></td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No winners yet.</p>`;
+  $("wins").querySelectorAll("[data-r]").forEach(b=>b.onchange=()=>loadWins(b.dataset.r))}catch(e){$("wcount").textContent=e.message}}
+$("loadWins").onclick=()=>loadWins();
 $("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["name","email","joined"],...LEADS.map(l=>[l.name,l.email,l.at])].map(r=>r.map(q).join(",")).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-email-list.csv";a.click()};
 if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});

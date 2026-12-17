@@ -71,6 +71,11 @@ module.exports = async (req, res) => {
       if (!out.ok) return send(res, 401, { error: out.error });
       return send(res, 200, { ok: true, leads: out.leads });
     }
+    if (b.action === "wins") {
+      const out = await rpc("tac_game_wins", { p_pass: pass, p_redeem: b.redeem ? String(b.redeem).slice(0, 20) : null });
+      if (!out.ok) return send(res, 401, { error: out.error });
+      return send(res, 200, { ok: true, wins: out.wins });
+    }
     if (b.action === "save") {
       const data = clean(b.data);
       const out = await rpc("tac_site_save", { p_pass: pass, p_data: data, p_who: String(b.who || "").slice(0, 40) || null });

@@ -52,6 +52,8 @@ function clean(d) {
     deals: (Array.isArray(d.deals) ? d.deals : []).slice(0, 20).map((x) => ({
       m: str(x && x.m, 20), n: str(x && x.n, 40), o: str(x && x.o, 6), w: str(x && x.w, 140), u: url(x && x.u), l: str(x && x.l, 300).replace(/^http:/i, "https:"),
     })).filter((x) => x.n),
+    game: (() => { const g = d.game && typeof d.game === "object" ? d.game : {}; const n = (v, lo, hi, def) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def; };
+      return { on: g.on !== false, chance: n(g.chance, 0, 100, 10), max: Math.round(n(g.max, 0, 1000, 10)), prizes: (Array.isArray(g.prizes) ? g.prizes : String(g.prizes || "").split("\n")).map((p) => str(p, 120)).filter(Boolean).slice(0, 20) }; })(),
   };
 }
 
