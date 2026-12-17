@@ -404,7 +404,7 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); cx.fillStyle = g; cx.fill();
   // name and HP
   cx.fillStyle = "#111"; cx.textAlign = "left"; let nf = w * .075; cx.font = `800 ${nf}px Barlow,Arial`; const nm = d.name.slice(0, 20);
-  while (cx.measureText(nm).width > w * .5 && nf > w * .045) { nf -= .5; cx.font = `800 ${nf}px Barlow,Arial`; } cx.fillText(nm, x + w * .08, y + w * .14);
+  while (cx.measureText(nm).width > w * .42 && nf > w * .04) { nf -= .5; cx.font = `800 ${nf}px Barlow,Arial`; } cx.fillText(nm, x + w * .08, y + w * .14);
   cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${d.hp || 60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
   // art window
   const ax = x + w * .08, ay = y + w * .19, aw = w * .84, ah = w * .56;
