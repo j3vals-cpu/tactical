@@ -225,6 +225,7 @@ a.row:hover .go{background:#f2f2f0;color:#0b0b0c;border-color:#f2f2f0}
 <style>
 nav ul a.tvn{position:relative;display:inline-block}
 nav ul a.tvn small{position:absolute;left:0;top:100%;margin-top:-3px;font-size:11px;font-weight:600;color:#8e9298;white-space:nowrap}
+.row .fn.lg{font-size:clamp(18px,1.9vw,28px);overflow-wrap:normal}
 .row.tvx .fn{display:flex;align-items:center;gap:10px}
 .row.tvx .fn img{width:28px;height:28px;flex:none}
 .jtv{margin:22px auto 0;color:#8e9298;font-size:15px}.jtv a{color:#e8eaec;font-weight:700}
@@ -289,7 +290,7 @@ function render(S){
  $("sub").textContent=(S.note||"")+(S.week?" · "+S.week:"");
  $("week").innerHTML=(S.days||[]).map(({d,s})=>`<div class="dy${d=="Sunday"?" sun":""}"><div class="d big">${esc(d)}</div><div class="ss">${(s||[]).map(x=>x.off?`<div class="s off"><span class="t">${esc(x.t)}</span><span class="n">${esc(x.n)}</span><span class="who">${esc(x.note||"No stream")}</span></div>`:`<div class="s"><span class="t">${esc(x.t)}</span><span class="n">${esc(x.n)}</span><span class="who">${(x.who||[]).map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</span></div>`).join("")}</div></div>`).join("");
  const code=esc(S.code||"TAC");window.TAC_CODE=S.code||"TAC";$("stamp").querySelector(".v").textContent=window.TAC_CODE;
- $("rows").innerHTML=(S.deals||[]).map(({m,n,o,w,u})=>{u=okUrl(u);const x=`<div><span class="m">${esc(m)}</span><span class="fn big">${esc(n)}</span></div><span class="pc sten">${esc(o)}%<small> off</small></span><span class="w">${esc(w)}</span><span class="go">${u?"Claim ↗":"Code "+code}</span>`;return u?`<a class="row" href="${esc(u)}">${x}</a>`:`<div class="row">${x}</div>`}).join("");
+ $("rows").innerHTML=(S.deals||[]).map(({m,n,o,w,u})=>{u=okUrl(u);const x=`<div><span class="m">${esc(m)}</span><span class="fn big${String(n).length>13?" lg":""}">${esc(n)}</span></div><span class="pc sten">${esc(o)}%<small> off</small></span><span class="w">${esc(w)}</span><span class="go">${u?"Claim ↗":"Code "+code}</span>`;return u?`<a class="row" href="${esc(u)}">${x}</a>`:`<div class="row">${x}</div>`}).join("");
  $("rows").insertAdjacentHTML("beforeend",`<a class="row tvx" href="https://www.tradovex.app/r/tac"><div><span class="m">For Tradovate</span><span class="fn big"><img src="assets/tradovex-mark.svg" alt="">Tradovex</span></div><span class="pc sten">7<small> days free</small></span><span class="w">Stop and target set before you enter, break-even in one click. The add-on we trade with.</span><span class="go">Try it ↗</span></a>`);
  const tk=(S.deals||[]).map(({n,o})=>`<span>${esc(n)} <b>${esc(o)}%</b> off · code ${code}</span>`).join("");$("tk").innerHTML=tk+tk;
 }
