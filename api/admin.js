@@ -4,6 +4,9 @@
 //   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
 const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
 
+// How the posts appear in Discord: as "Tactical Capital" with the TAC logo, whatever the webhook was named.
+const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
+
 const lineFor = (s) => s.off
   ? `~~${s.t} ${s.n}~~ ${s.note || "No stream"}`
   : `**${s.t}** ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
@@ -11,6 +14,7 @@ const lineFor = (s) => s.off
 function scheduleMsg(d, everyone) {
   const fields = d.days.filter((x) => x.s.length).map((x) => ({ name: x.d, value: x.s.map(lineFor).join("\n").slice(0, 1000), inline: false }));
   return {
+    ...BOT,
     content: everyone ? "@everyone" : "",
     allowed_mentions: { parse: everyone ? ["everyone"] : [] },
     embeds: [{
@@ -27,6 +31,7 @@ function scheduleMsg(d, everyone) {
 function dealsMsg(d, everyone) {
   const lines = d.deals.map((x) => `**${x.n}**  ${x.o}% off${x.w ? ` · ${x.w}` : ""}${x.u ? `\n[Claim](${x.u})` : ""}`);
   return {
+    ...BOT,
     content: everyone ? "@everyone" : "",
     allowed_mentions: { parse: everyone ? ["everyone"] : [] },
     embeds: [{
