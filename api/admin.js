@@ -4,6 +4,7 @@
 //   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
 const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
 const { schedulePng } = require("./_card.js");
+const { scheduleContent } = require("./_post.js");
 
 // How the posts appear in Discord: as "Tactical Capital" with the TAC logo, whatever the webhook was named.
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
@@ -12,25 +13,12 @@ const lineFor = (s) => s.off
   ? `~~${s.t} · ${s.n}~~  *${s.note || "No stream"}*`
   : `**${s.t}** · ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
 
-// The schedule post: every day and stream written out, the deals with their links, and the graphic underneath.
+// The schedule post: written for Discord (see _post.js), with the schedule graphic attached under it.
 function scheduleMsg(d, everyone) {
-  const fields = d.days.filter((x) => x.s.length).map((x) => ({ name: x.d, value: x.s.map(lineFor).join("\n").slice(0, 1000), inline: false }));
-  const deals = d.deals.map((x) => `${x.u ? `[${x.n}](${x.u})` : `**${x.n}**`}  ${x.o}% off`);
-  deals.push(`[Tradovex](https://www.tradovex.app/r/tac)  7 days free · our add-on for Tradovate`);
-  fields.push({ name: `💸 Deals · use code ${d.code}`, value: deals.join("\n").slice(0, 1000), inline: false });
   return {
     ...BOT,
-    content: everyone ? "@everyone" : "",
+    content: (everyone ? "@everyone\n" : "") + scheduleContent(d),
     allowed_mentions: { parse: everyone ? ["everyone"] : [] },
-    embeds: [{
-      title: `📅 Live stream schedule${d.week ? ` · ${d.week}` : ""}`,
-      url: `${SITE}/#schedule`,
-      description: `${d.note || "All times EST."}`,
-      color: 0xc7cbd0,
-      fields,
-      image: { url: "attachment://schedule.png" },
-      footer: { text: "tacticalcapital.io" },
-    }],
   };
 }
 
