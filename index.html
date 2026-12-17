@@ -49,7 +49,7 @@ nav .btn{white-space:nowrap}
 
 </style>
 <nav id="nav"><a class="lg" href="#top"><img src="assets/logo.png" alt="Tactical Capital"><b>Tactical Capital</b></a>
-<ul><li><a href="#desk">The desk</a></li><li><a href="#schedule">Schedule</a></li><li><a href="#deals">Deals</a></li><li><a class="tvn" href="#deals">Tradovex<small>for Tradovate</small></a></li></ul>
+<ul><li><a href="#desk">The desk</a></li><li><a href="#schedule">Schedule</a></li><li><a href="#deals">Deals</a></li><li><a class="tvn" href="#tradovex">Tradovex<small>for Tradovate</small></a></li></ul>
 <a class="btn w" href="#join">Join the Discord</a></nav>
 
 <style>
@@ -245,8 +245,42 @@ footer p{margin:0 0 8px}
 <section class="band join" id="join"><svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="#c7cbd0"><circle r="96" stroke-width="1.5"/><circle r="70"/><circle r="44"/></g><path d="M0-96V96M-96 0H96" stroke="#c7cbd0" stroke-width=".6"/><circle r="3" fill="#d7262f"/></svg>
 <div class="in"><h2 class="big chrome">Get on the desk</h2>
 <p>Streams, calls, deals and the community. It all happens in the Discord, and it's free.</p>
-<a class="btn w" href="#join">Join the Discord</a>
-<p class="jtv">Trading on Tradovate? <a href="https://www.tradovex.app/r/tac">Try Tradovex free for 7 days</a></p></div></section>
+<a class="btn w" href="#join">Join the Discord</a></div></section>
+
+<style>
+.tvs{background:#0d0e10;border-top:1px solid #222427}
+.tvs .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);align-items:center}
+.tvs .k{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:700;color:#8e9298}
+.tvs .k img{width:26px;height:26px}
+.tvs h2{font-size:clamp(36px,4.4vw,60px);margin:0 0 16px}
+.tvs p.c{margin:0 0 18px;color:#b2b6bb;max-width:48ch}
+.tvs ul{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:8px;color:#b2b6bb}
+.tvs li{display:grid;grid-template-columns:14px 1fr;gap:10px}
+.tvs li::before{content:"";width:7px;height:7px;margin-top:9px;background:#c7cbd0;transform:rotate(45deg)}
+.tvs li b{color:#e8eaec}
+.tvs .b{display:flex;flex-wrap:wrap;gap:12px}
+.tvs .sm{margin:14px 0 0;font-size:14px;color:#6e7278}
+.tvs figure{position:relative;margin:0;padding:14px;border:1px solid #2c2e32;background:#08090b}
+.tvs figure::before{content:"";position:absolute;inset:6px;pointer-events:none;background:linear-gradient(#c7cbd0,#c7cbd0) top left/18px 2px,linear-gradient(#c7cbd0,#c7cbd0) top left/2px 18px,linear-gradient(#c7cbd0,#c7cbd0) top right/18px 2px,linear-gradient(#c7cbd0,#c7cbd0) top right/2px 18px,linear-gradient(#c7cbd0,#c7cbd0) bottom left/18px 2px,linear-gradient(#c7cbd0,#c7cbd0) bottom left/2px 18px,linear-gradient(#c7cbd0,#c7cbd0) bottom right/18px 2px,linear-gradient(#c7cbd0,#c7cbd0) bottom right/2px 18px;background-repeat:no-repeat;opacity:.7}
+.tvs figure img{display:block;width:100%;height:auto}
+.tvs figcaption{margin-top:10px;font-size:13px;color:#6e7278}
+@media(max-width:860px){.tvs .wrap{grid-template-columns:1fr}.tvs .b .btn{width:100%;justify-content:center}}
+</style>
+<section class="band tvs" id="tradovex"><div class="wrap">
+<div>
+<p class="k"><img src="assets/tradovex-mark.svg" alt="">For Tradovate</p>
+<h2 class="big">Tradovex</h2>
+<p class="c">The Chrome add-on we trade with on Tradovate. Set your stop and target before you enter, then manage the whole trade from one panel.</p>
+<ul>
+<li><span><b>Stop and target in dollars</b>, with 1R, 2R and 3R in one tap</span></li>
+<li><span><b>Break-even in one click</b>, take 25% or 50% off, or flatten</span></li>
+<li><span><b>Prop firm rule guards</b>, works on Apex, Lucid and more</span></li>
+</ul>
+<div class="b"><a class="btn w" href="https://www.tradovex.app/r/tac">Try it free for 7 days</a><a class="btn o" href="https://chromewebstore.google.com/detail/tradovex/abipcbdfodknhmapacjenolnkgajggfe">Add to Chrome</a></div>
+<p class="sm">Chrome on desktop. Not affiliated with Tradovate.</p>
+</div>
+<figure><img src="assets/tradovex-panel.jpg" alt="The Tradovex panel on a long trade: stop and target, 1R 2R 3R, break-even, partial close and flatten" loading="lazy"><figcaption>The Tradovex panel on a live MNQ long.</figcaption></figure>
+</div></section>
 <footer class="band"><div class="wrap"><img src="assets/logo.png" alt="">
 <div><p style="color:#e8e9ea;font-weight:700">Tactical Capital</p>
 <p>Trading futures and crypto derivatives carries a high risk of loss and isn't suitable for everyone. Nothing on this site or on stream is financial advice, and past results don't guarantee future ones. Partner links may earn us a commission.</p><p><a href="https://www.instagram.com/tactical.capital/">Instagram @tactical.capital ↗</a></p><p>© 2026 Tactical Capital</p></div></div></footer>
