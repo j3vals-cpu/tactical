@@ -7,7 +7,7 @@ const { range, nyParts, nyToUnix, icon } = require("./_post.js");
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // Where the claim button lives (Brodie's bot posts it with /livebutton and it's pinned there).
-const PINGS_URL = "https://discord.com/channels/1572730908337905765/1582776550846365857";
+const PINGS_URL = "https://discord.com/channels/1572730908337905765/1582776550846365857/1583155530296332459";
 const SOON = 15 * 60, LIVE_WINDOW = 10 * 60; // heads-up 15 min before; "live" up to 10 min after the start (if a run was missed)
 
 // Streams starting around now: today's and tomorrow's dates in New York, so a late-evening stream is still found.
