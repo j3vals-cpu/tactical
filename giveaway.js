@@ -32,9 +32,10 @@ const tail = () => 2 + cfg().spread / 100 * 24;
 const FINAL = 7;
 // rumble length: about one knockout every 1.4s (never shorter than the length set in admin, never longer than 3 minutes)
 const rumbleD = (c) => Math.max(c.len, Math.min(180, ((finish || ducks).length - 2) * 1.4));
-const PACK = (n) => Math.min(n || ducks.length, 6) + 2, CARD = 2.3;
-const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? 1.6 + PACK() * CARD + 4 : c.game === "rumble" ? rumbleD(c) + FINAL + 3 : c.len + tail(); };
-const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? 1.6 + (PACK() - 1) * CARD + 3.2 : c.game === "rumble" ? rumbleD(c) + FINAL + .8 : c.len + 1.5; };
+const PACK = (n) => Math.min(n || ducks.length, 6) + 2, CARD = 2.3, TEAMD = 4.2;
+const packLastStart = () => 1.6 + (Math.min(ducks.length, 6) - 1) * CARD + 2 * TEAMD;
+const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? packLastStart() + 6 : c.game === "rumble" ? rumbleD(c) + FINAL + 3 : c.len + tail(); };
+const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? packLastStart() + 3.2 : c.game === "rumble" ? rumbleD(c) + FINAL + .8 : c.len + 1.5; };
 
 // ---------- state ----------
 let off = 0, ducks = [], byNum = new Map(), finish = null, rank = new Map(), startMs = null, replayAt = null, me = null, lastLoad = 0;
@@ -56,9 +57,9 @@ function apply(j) {
   $("title").textContent = j.title || "TAC Giveaway"; document.title = (j.title || "TAC Giveaway") + " · Tactical Capital";
   $("prize").innerHTML = j.prize ? `Prize: <b>${esc(j.prize)}</b>` : "";
   $("count").textContent = `${j.ducks.length.toLocaleString()} / ${j.max.toLocaleString()} ${wheel ? "entries" : noun + "s"}`;
-  $("gH").textContent = pack ? "Get your card" : rum ? "Enter the rumble" : `Get your ${wheel ? "spot" : noun}`; $("fH").textContent = `Find your ${wheel ? "spot" : noun}`;
-  $("gS").textContent = wheel ? "Free. One entry per email, up to 1,000. Your name goes on the wheel." : rum ? "Free. One wrestler per email, up to 1,000. Last one standing wins." : `Free. One ${noun} per email, up to 1,000. Name it something you'll spot on stream.`;
-  $("nmL").textContent = wheel ? "Your name" : rum ? "Wrestler name" : `${noun[0].toUpperCase() + noun.slice(1)} name`;
+  $("gH").textContent = pack ? "Get your card" : rum ? "Enter the rumble" : `Get your ${wheel ? "spot" : noun}`; $("fH").textContent = pack ? "Find your card" : rum ? "Find your wrestler" : `Find your ${wheel ? "spot" : noun}`; $("q").placeholder = "Search names or numbers";
+  $("gS").textContent = pack ? "Free. One entry per email, up to 1,000. Your name goes on a card in the pack." : wheel ? "Free. One entry per email, up to 1,000. Your name goes on the wheel." : rum ? "Free. One wrestler per email, up to 1,000. Last one standing wins." : `Free. One ${noun} per email, up to 1,000. Name it something you'll spot on stream.`;
+  $("nmL").textContent = pack ? "Name for your card" : wheel ? "Your name" : rum ? "Wrestler name" : `${noun[0].toUpperCase() + noun.slice(1)} name`;
   $("go").textContent = pack ? "Put me in the pack 🃏" : wheel ? "Put me on the wheel 🎡" : rum ? "Enter the rumble 🤼" : `Get my ${noun} ${{ duck: "🦆", dragon: "🐉", penguin: "🐧", frog: "🐸", custom: "🏁" }[c.racer]}`;
   $("waitH").textContent = pack ? "The pack is sealed" : wheel ? "The wheel is ready" : rum ? "The ring is ready" : `${noun[0].toUpperCase() + noun.slice(1)}s at the start`;
   $("swW").hidden = c.colors !== "player";
@@ -413,34 +414,37 @@ function wrapText(text, x, y, maxW, lh) { const words = text.split(" "); let lin
 function drawCard(d, x, y, w, holo, c, tt, back) {
   const h = w * 1.4, r = w * .05, sd = d.n * 7.7;
   cx.save(); cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = w * .08; cx.shadowOffsetY = w * .03;
-  if (back) { rr(x, y, w, h, r); cx.fillStyle = "#14161a"; cx.fill(); cx.shadowColor = "transparent"; cx.lineWidth = w * .04; cx.strokeStyle = "#c7cbd0"; cx.stroke();
+  if (back) { rr(x, y, w, h, r); cx.fillStyle = "#14161a"; cx.fill(); cx.shadowColor = "transparent"; cx.lineWidth = w * .04;
+    if (d.team) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop((i / 4 + tt * .3) % 1, c3)); cx.strokeStyle = gg; cx.shadowColor = "#ffd23f"; cx.shadowBlur = w * .25; } else cx.strokeStyle = "#c7cbd0"; cx.stroke(); cx.shadowColor = "transparent";
     cx.drawImage(SPRITE_LOGO(), x + w * .2, y + h / 2 - w * .3, w * .6, w * .6); cx.restore(); return; }
   const [ti, tc] = d.type ? TYPES.find((x) => x[0] === d.type) || TYPES[0] : TYPES[Math.floor(rnd(sd) * TYPES.length)];
-  rr(x, y, w, h, r); cx.fillStyle = holo ? "#f3d36a" : "#e8e2c8"; cx.fill(); cx.shadowColor = "transparent";
-  rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); cx.fillStyle = g; cx.fill();
+  const T = !!d.team, INK = T ? "#ffffff" : "#111", SUB = T ? "#e9d9a0" : "#333";
+  rr(x, y, w, h, r); if (T) { const gg = cx.createLinearGradient(x, y, x + w, y + h); ["#8a6a1c", "#f7e08a", "#b8892a", "#fff2b8", "#8a6a1c"].forEach((c3, i) => gg.addColorStop(i / 4, c3)); cx.fillStyle = gg; } else cx.fillStyle = holo ? "#f3d36a" : "#e8e2c8"; cx.fill(); cx.shadowColor = "transparent";
+  rr(x + w * .04, y + w * .04, w * .92, h - w * .08, r * .7); const g = cx.createLinearGradient(x, y, x, y + h);
+  if (T) { g.addColorStop(0, "#1b1d24"); g.addColorStop(1, "#0b0c10"); } else { g.addColorStop(0, shade(tc, .55)); g.addColorStop(1, shade(tc, .2)); } cx.fillStyle = g; cx.fill();
   // name and HP
-  cx.fillStyle = "#111"; cx.textAlign = "left"; let nf = w * .075; cx.font = `800 ${nf}px Barlow,Arial`; const nm = d.name.slice(0, 20);
+  cx.fillStyle = INK; cx.textAlign = "left"; let nf = w * .075; cx.font = `800 ${nf}px Barlow,Arial`; const nm = d.name.slice(0, 20);
   while (cx.measureText(nm).width > w * .42 && nf > w * .04) { nf -= .5; cx.font = `800 ${nf}px Barlow,Arial`; } cx.fillText(nm, x + w * .08, y + w * .14);
-  cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${d.hp || 60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
+  cx.fillStyle = INK; cx.textAlign = "right"; cx.font = `900 ${w * .07}px Barlow,Arial`; cx.fillText(`HP ${d.hp || 60 + Math.floor(rnd(sd * 2) * 15) * 10} ${ti}`, x + w * .92, y + w * .14);
   // art window
   const ax = x + w * .08, ay = y + w * .19, aw = w * .84, ah = w * .56;
   rr(ax, ay, aw, ah, 4); const ag = cx.createRadialGradient(ax + aw / 2, ay + ah / 2, 2, ax + aw / 2, ay + ah / 2, aw * .7); ag.addColorStop(0, "#fff"); ag.addColorStop(1, shade(tc, -.1)); cx.fillStyle = ag; cx.fill();
-  cx.lineWidth = w * .015; cx.strokeStyle = "#b8a25a"; cx.stroke();
+  cx.lineWidth = w * (T ? .022 : .015); cx.strokeStyle = T ? "#f3d36a" : "#b8a25a"; cx.stroke();
   cx.drawImage(sprite(d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors })) ), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
-  cx.fillStyle = "#333"; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`No. ${String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
+  cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`No. ${String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
   // two moves
   const m1 = MOVES[Math.floor(rnd(sd * 5) * MOVES.length)], m2 = MOVES[Math.floor(rnd(sd * 6 + 1) * MOVES.length)], fx = FX[Math.floor(rnd(sd * 7) * FX.length)];
   let my = ay + ah + w * .14; cx.textAlign = "left";
   for (const [m, dmg, txt] of d.moves || [[m1, (1 + Math.floor(rnd(sd * 8) * 6)) * 10, ""], [m2 === m1 ? "Panic Sell" : m2, (5 + Math.floor(rnd(sd * 9) * 10)) * 10, fx]]) {
-    cx.fillStyle = "#111"; let fs = w * .068; cx.font = `800 ${fs}px Barlow,Arial`; const label = ti.repeat(txt ? 2 : 1) + " " + m;
+    cx.fillStyle = INK; let fs = w * .068; cx.font = `800 ${fs}px Barlow,Arial`; const label = ti.repeat(txt ? 2 : 1) + " " + m;
     while (cx.measureText(label).width > w * .66 && fs > w * .045) { fs -= .5; cx.font = `800 ${fs}px Barlow,Arial`; }
     cx.fillText(label, x + w * .08, my); cx.font = `800 ${w * .068}px Barlow,Arial`;
     cx.textAlign = "right"; cx.fillText(dmg + (txt ? "+" : ""), x + w * .92, my); cx.textAlign = "left";
-    if (txt) { cx.font = `500 ${w * .042}px Barlow,Arial`; cx.fillStyle = "#222"; wrapText(txt, x + w * .08, my + w * .06, w * .84, w * .05); my += w * .1; }
+    if (txt) { cx.font = `500 ${w * .042}px Barlow,Arial`; cx.fillStyle = T ? "#d8dbe0" : "#222"; wrapText(txt, x + w * .08, my + w * .06, w * .84, w * .05); my += w * .1; }
     my += w * .11;
   }
-  cx.fillStyle = "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
-  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = "#555"; cx.fillText(d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
+  cx.fillStyle = T ? "#bfb28a" : "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
+  cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = T ? "#f3d36a" : "#555"; cx.fillText(d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
   if (holo) { // rainbow foil that moves
     cx.save(); rr(x, y, w, h, r); cx.clip(); cx.globalCompositeOperation = "overlay";
     const sh = (tt * .35) % 2 - .5, hg = cx.createLinearGradient(x + w * sh - w, y, x + w * sh + w, y + h);
@@ -485,10 +489,49 @@ let logoSprite = null;
 function SPRITE_LOGO() { if (logoSprite) return logoSprite; const c2 = document.createElement("canvas"); c2.width = c2.height = 128; const g = c2.getContext("2d");
   g.fillStyle = "#000"; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
   g.fillStyle = "#fff"; g.font = "900 italic 38px Archivo,Arial"; g.textAlign = "center"; g.fillText("TAC", 64, 78); return logoSprite = c2; }
+let packRects = [];
+// tap a revealed card to open it big, then save or share it
+function cardAt(e) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (cfg().game !== "pack") return null; for (let i = packRects.length - 1; i >= 0; i--) { const q = packRects[i]; if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) return q; } return null; }
+cv.addEventListener("mousemove", (e) => { cv.style.cursor = cardAt(e) ? "pointer" : "default"; });
+cv.addEventListener("click", (e) => { const q = cardAt(e); if (q) openCard(q.d, q.holo); });
+let cmData = null;
+function openCard(d, holo) {
+  const url = window.TAC_card(d, 520, holo); cmData = { url, d };
+  $("cmI").src = url; $("cmI").alt = `TAC card: ${d.name}`; $("cmM").textContent = "";
+  const txt = d.team ? `Pulled a ${d.name} team holo in the TAC Giveaway pack 🃏✨` : me && me.num === d.n ? `My card in the TAC Giveaway pack 🃏` : `${d.name}'s card in the TAC Giveaway pack 🃏`;
+  $("cmX").href = "https://x.com/intent/post?text=" + encodeURIComponent(txt) + "&url=" + encodeURIComponent("https://www.tacticalcapital.io/giveaway");
+  $("cm").hidden = false;
+}
+$("cm").addEventListener("click", (e) => { if (e.target.id === "cm" || e.target.closest("[data-cx]")) $("cm").hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("cm").hidden = true; });
+const fileName = () => `TAC card - ${cmData.d.name.replace(/[^\w .-]/g, "")}.png`;
+$("cmSave").onclick = () => { if (!cmData) return; const a = document.createElement("a"); a.href = cmData.url; a.download = fileName(); a.click(); $("cmM").textContent = "Saved."; };
+$("cmShare").onclick = async () => {
+  if (!cmData) return; const link = "https://www.tacticalcapital.io/giveaway";
+  try { const blob = await (await fetch(cmData.url)).blob(), file = new File([blob], fileName(), { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "TAC card", text: `${cmData.d.name} · TAC Giveaway`, url: link }); return; }
+    if (navigator.share) { await navigator.share({ title: "TAC card", text: `${cmData.d.name} · TAC Giveaway`, url: link }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(link); $("cmM").textContent = "Link copied. Save the image to post it."; } catch (e) { $("cmM").textContent = link; }
+};
+$("mineCard").onclick = () => { if (!me) return; const d = byNum.get(me.num) || { n: me.num, name: me.name }; openCard(d, !!(finish && finish[0] === me.num && shown())); };
+function packStage(th, tt) {
+  // a dark card table under a spotlight, tinted by the chosen look
+  const tint = th.water[0];
+  cx.fillStyle = "#07080b"; cx.fillRect(0, 0, W, H);
+  const wall = cx.createLinearGradient(0, 0, 0, H * .72); wall.addColorStop(0, "#0b0d12"); wall.addColorStop(1, shade(tint, -.78)); cx.fillStyle = wall; cx.fillRect(0, 0, W, H * .72);
+  const tab = cx.createLinearGradient(0, H * .72, 0, H); tab.addColorStop(0, shade(tint, -.6)); tab.addColorStop(1, "#050608"); cx.fillStyle = tab; cx.fillRect(0, H * .72, W, H * .28);
+  cx.fillStyle = "rgba(255,255,255,.06)"; cx.fillRect(0, H * .72, W, 2);
+  const spot = cx.createRadialGradient(W / 2, H * .42, 10, W / 2, H * .5, Math.max(W, H) * .55); spot.addColorStop(0, "rgba(255,244,214,.22)"); spot.addColorStop(1, "rgba(0,0,0,0)"); cx.fillStyle = spot; cx.fillRect(0, 0, W, H);
+  cx.save(); cx.globalCompositeOperation = "lighter"; const beam = cx.createLinearGradient(W / 2, 0, W / 2, H * .8); beam.addColorStop(0, "rgba(255,240,200,.10)"); beam.addColorStop(1, "rgba(255,240,200,0)"); cx.fillStyle = beam;
+  cx.beginPath(); cx.moveTo(W * .44, 0); cx.lineTo(W * .56, 0); cx.lineTo(W * .78, H * .8); cx.lineTo(W * .22, H * .8); cx.closePath(); cx.fill(); cx.restore();
+  for (let i = 0; i < 50; i++) { const x = rnd(i * 4.1) * W, y = ((rnd(i * 2.7) * H - tt * 8 * (.3 + rnd(i))) % H + H) % H, a = .15 + .25 * Math.abs(Math.sin(tt + i)); cx.fillStyle = `rgba(255,240,200,${a})`; cx.beginPath(); cx.arc(x, y, .8 + rnd(i * 9) * 1.4, 0, 7); cx.fill(); }
+  const vig = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.7)"); cx.fillStyle = vig; cx.fillRect(0, 0, W, H);
+}
 function drawPack(c, th, t, live, tt) {
   $("lb").hidden = true; $("wn").hidden = true;
-  const bg = cx.createRadialGradient(W / 2, H * .45, 10, W / 2, H * .5, Math.max(W, H) * .75); bg.addColorStop(0, shade(th.water[0], -.2)); bg.addColorStop(1, th.sky[0]); cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
-  particles(th, 0, 1);
+  packStage(th, tt);
   const K = Math.min(ducks.length, 6), cw = Math.min(W * .3, H * .58 / 1.4), px = W / 2, py = H * .5;
   const cards = live && finish ? finish.slice(0, K).reverse().map((n) => byNum.get(n)).filter(Boolean) : [];
   if (cards.length) { const seed = finish[0] + ((S && S.run) || 1) * 101; const tc = teamCardsFor(seed);
@@ -512,16 +555,38 @@ function drawPack(c, th, t, live, tt) {
   if (!opened) return;
   // cards come out one by one; earlier ones slide into a row along the bottom
   const thumbW = Math.min(W / (cards.length + 1) * .8, H * .2 / 1.4); const Kc = cards.length;
+  packRects = []; let t0 = 1.6; const starts = cards.map((d) => { const v = t0; t0 += d.team ? TEAMD : CARD; return v; });
+  let fxLayer = null;
   cards.forEach((d, k) => {
-    const t0 = 1.6 + k * CARD, last = k === cards.length - 1; if (t < t0) return;
-    const u = Math.min(1, (t - t0) / .5), flip = Math.min(1, Math.max(0, (t - t0 - .35) / .35)), leave = last ? 0 : Math.min(1, Math.max(0, (t - t0 - CARD + .4) / .4));
-    const big = last ? cw * 1.12 : cw, tx = W / 2 - (Kc - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
-    const w = big + (thumbW - big) * leave, x = px - w / 2 + (tx - thumbW / 2 - (px - w / 2)) * leave, y = (py - w * .7) + (1 - u) * H * .35 + (ty - (py - w * .7)) * leave;
+    const st = starts[k], dur = d.team ? TEAMD : CARD, last = k === cards.length - 1; if (t < st) return;
+    const flipAt = d.team ? 1.4 : .35, u = Math.min(1, (t - st) / .5), flip = Math.min(1, Math.max(0, (t - st - flipAt) / .35)), leave = last ? 0 : Math.min(1, Math.max(0, (t - st - dur + .4) / .4));
+    const big = last ? cw * 1.12 : d.team ? cw * 1.2 : cw, tx = W / 2 - (Kc - 1) * thumbW * .55 + k * thumbW * 1.1, ty = H - thumbW * 1.4 - 10;
+    let w = big + (thumbW - big) * leave, x = px - w / 2 + (tx - thumbW / 2 - (px - w / 2)) * leave, y = (py - w * .7) + (1 - u) * H * .35 + (ty - (py - w * .7)) * leave;
+    // team pull build-up: the face-down card glows and shakes harder until it flips
+    if (d.team && flip <= 0) { const q = Math.min(1, (t - st) / flipAt); x += Math.sin(tt * 55) * q * q * 9; y += Math.cos(tt * 47) * q * q * 6; }
+    if (d.team && flip > 0 && !leave) fxLayer = { x: x + w / 2, y: y + w * .7, w, a: Math.min(1, flip * 2) * (1 - leave), since: t - st - flipAt, name: d.name };
+    if (fxLayer && fxLayer.name === d.name) drawPullFx(fxLayer, tt);
     cx.save(); cx.globalAlpha = u; const sx = Math.abs(Math.cos(flip * Math.PI)) || .02; cx.translate(x + w / 2, 0); cx.scale(sx, 1); cx.translate(-(x + w / 2), 0);
     drawCard(d, x, y, w, (last || d.team) && flip > .5, c, tt, flip < .5); cx.restore();
-    if ((last || d.team) && flip >= 1 && !leave) { cx.fillStyle = last ? "#ffd23f" : "#7fe3ff"; cx.textAlign = "center"; cx.font = `900 italic ${Math.round(cw * (last ? .1 : .085))}px Archivo,Arial`; cx.fillText(last ? "✨ SECRET RARE ✨" : "✨ TEAM HOLO PULL ✨", W / 2, y - cw * .05); }
+    if (flip >= 1) packRects.push({ x, y, w, h: w * 1.4, d, holo: last || !!d.team });
+    if ((last || d.team) && flip >= 1 && !leave && !(last && t > revealT())) { cx.fillStyle = last ? "#ffd23f" : "#ffe9a3"; cx.textAlign = "center"; cx.font = `900 italic ${Math.round(cw * (last ? .1 : .12))}px Archivo,Arial`;
+      cx.shadowColor = "rgba(0,0,0,.8)"; cx.shadowBlur = 12; cx.fillText(last ? "✨ SECRET RARE ✨" : `✨ TEAM HOLO: ${d.name.toUpperCase()} ✨`, W / 2, y - cw * .06); cx.shadowBlur = 0; }
     if (me && me.num === d.n && flip >= 1 && !leave) { cx.fillStyle = "#d7262f"; cx.fillRect(x, y + w * 1.4 + 6, w, 24); cx.fillStyle = "#fff"; cx.font = "800 14px Barlow,Arial"; cx.textAlign = "center"; cx.fillText("THAT'S YOUR CARD!", x + w / 2, y + w * 1.4 + 23); }
+    // white flash the moment a team card flips
+    if (d.team) { const fl = t - st - flipAt - .35; if (fl > 0 && fl < .5) { cx.fillStyle = `rgba(255,255,255,${(1 - fl / .5) * .75})`; cx.fillRect(0, 0, W, H); } }
   });
+}
+function drawPullFx(f, tt) {
+  // spinning gold light rays and a sparkle burst behind a team pull
+  cx.save(); cx.translate(f.x, f.y); cx.globalAlpha = f.a;
+  const R = Math.max(W, H) * .75, n = 18; cx.rotate(tt * .35);
+  for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, g = cx.createRadialGradient(0, 0, f.w * .3, 0, 0, R); g.addColorStop(0, i % 2 ? "rgba(255,222,120,.55)" : "rgba(127,227,255,.45)"); g.addColorStop(1, "rgba(255,222,120,0)");
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, R, a0, a0 + Math.PI / n * .8); cx.closePath(); cx.fill(); }
+  cx.rotate(-tt * .35);
+  const glow = cx.createRadialGradient(0, 0, 0, 0, 0, f.w * 1.3); glow.addColorStop(0, "rgba(255,240,180,.55)"); glow.addColorStop(1, "rgba(255,240,180,0)"); cx.fillStyle = glow; cx.beginPath(); cx.arc(0, 0, f.w * 1.3, 0, 7); cx.fill();
+  for (let i = 0; i < 40; i++) { const ang = rnd(i * 3.3) * Math.PI * 2, sp = .5 + rnd(i * 7.1), d = Math.min(1.6, f.since * sp) * f.w * 1.4, a = Math.max(0, 1 - f.since * sp / 1.6);
+    cx.fillStyle = `rgba(255,${210 + (i % 3) * 15},${120 + (i % 4) * 30},${a})`; cx.beginPath(); cx.arc(Math.cos(ang) * d, Math.sin(ang) * d, 2 + rnd(i) * 3, 0, 7); cx.fill(); }
+  cx.restore();
 }
 
 // ---------- results ----------
@@ -534,7 +599,7 @@ function showPod(c) {
   $("pL").innerHTML = c.game === "wheel" || c.game === "pack" ? "" : finish.slice(1, 5).map((n, i) => { const d = byNum.get(n); return d ? `<li><span>${["2nd", "3rd", "4th", "5th"][i]}</span><span>#${d.n} ${esc(d.name)}</span></li>` : ""; }).join("");
   $("pL").hidden = c.game === "wheel" || c.game === "pack";
   $("replay").textContent = c.game === "pack" ? "Open the pack again" : c.game === "wheel" ? "Watch the spin again" : c.game === "rumble" ? "Watch the rumble again" : "Watch the race again";
-  $("replay").hidden = STREAM; o.hidden = false; if (!window.__conf) { window.__conf = 1; confetti(); }
+  $("replay").hidden = STREAM; o.classList.toggle("top", c.game === "pack"); o.querySelector(".pod").classList.toggle("mini", c.game === "pack"); o.hidden = false; if (!window.__conf) { window.__conf = 1; confetti(); }
 }
 $("replay").onclick = () => { replayAt = Date.now() + 3500; cam = -.05; $("ovPod").hidden = true; podFor = null; window.__conf = 0; };
 function confetti() {
@@ -549,7 +614,7 @@ requestAnimationFrame(frame);
 function showMine() {
   const m = $("mine"); if (!me || PREVIEW) { m.hidden = true; return; }
   const c = cfg(), d = byNum.get(me.num) || { n: me.num, color: me.color };
-  m.hidden = false; const sp = sprite(c.racer === "custom" ? "duck" : c.racer, colorOf(d, c));
+  m.hidden = false; $("mineCard").hidden = c.game !== "pack"; const sp = sprite(c.racer === "custom" ? "duck" : c.racer, colorOf(d, c));
   $("mineSvg").outerHTML = `<img class="d" id="mineSvg" alt="" src="${sp.toDataURL()}">`;
   $("mineN").textContent = `#${me.num} ${me.name}`;
   const wheel = c.game === "wheel";
@@ -572,7 +637,7 @@ $("f").onsubmit = async (e) => {
 function renderList() {
   const q = $("q").value.trim().toLowerCase(), all = ducks, wheel = cfg().game === "wheel";
   const l = q ? all.filter((d) => String(d.n) === q.replace("#", "") || d.name.toLowerCase().includes(q)) : all;
-  $("findS").textContent = `${all.length.toLocaleString()} in this ${wheel ? "giveaway" : cfg().game === "rumble" ? "rumble" : "race"}.`;
+  $("findS").textContent = `${all.length.toLocaleString()} in this ${({ wheel: "giveaway", pack: "giveaway", rumble: "rumble" })[cfg().game] || "race"}.`;
   $("list").innerHTML = l.length ? l.slice(0, 200).map((d) => `<div class="${me && me.num === d.n ? "me" : ""}"><span>#${d.n}</span><span>${esc(d.name)}${shown() && rank.has(d.n) ? (rank.get(d.n) === 0 ? " · 🏆 Winner" : wheel ? "" : ` · ${ordn(rank.get(d.n) + 1)}`) : ""}</span></div>`).join("") + (l.length > 200 ? `<p>Showing 200 of ${l.length.toLocaleString()}. Search to narrow it down.</p>` : "")
     : `<p>${all.length ? "Nothing matches that." : "No one yet. Be the first."}</p>`;
 }
