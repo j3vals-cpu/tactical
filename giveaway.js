@@ -330,54 +330,67 @@ function drawRumble(c, th, t, live, tt) {
       return [near, .5 + Math.sin(k * 2 + a) * .05]; }
     return [.5 + .36 * Math.sin(t * .55 * (d.w1 + .3) + d.ph), .5 + .34 * Math.sin(t * .45 * (d.w2 + .2) + d.ph * 1.3)];
   };
-  // pair them up to brawl; partners change every few seconds and everyone glides to their spot
-  const active = inRing.filter(([d, f]) => t < f.out), epoch = Math.floor(t / 3.5);
+  // pair them up to brawl. Each pair gets its own patch of the ring, partners last a while,
+  // and everything eases with real time so nothing snaps.
+  const now = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, now - (window.__rlt || now))); window.__rlt = now;
+  const ease = 1 - Math.exp(-dt * 3.2);
+  const active = inRing.filter(([d, f]) => t < f.out), epoch = Math.floor(t / 6);
   const keyed = active.map(([d, f]) => [rnd(d.n * 1.37 + epoch * 7.1), d, f]).sort((p, q) => p[0] - q[0]);
+  const pairs = Math.ceil(keyed.length / 2), cols = Math.max(1, Math.ceil(Math.sqrt(pairs * 1.4))), rows = Math.max(1, Math.ceil(pairs / cols));
   const want = new Map(), hits = [];
-  for (let k = 0; k < keyed.length; k += 2) {
-    const A = keyed[k], B = keyed[k + 1];
-    if (!B) { const [, d] = A; want.set(d.n, { x: .5 + .36 * Math.sin(t * .5 * (d.w1 + .3) + d.ph), y: .5 + .34 * Math.sin(t * .4 * (d.w2 + .2) + d.ph * 1.3), face: 0, pose: "" }); continue; }
-    const [, da, fa] = A, [, db, fb] = B, seed = rnd(da.n * 3.3 + db.n * 1.9 + epoch);
-    let mx = .5 + .34 * Math.sin(t * .25 + seed * 6.2), my = .5 + .3 * Math.cos(t * .21 + seed * 5.1);
-    if (finalOn && fa.j >= P.N - 2 && fb.j >= P.N - 2) { mx = .5; my = .52; }
-    const ph = t * (finalOn ? 3.2 : 2.6) + seed * 6.28, aHits = Math.sin(ph) > .55, bHits = Math.sin(ph + Math.PI) > .55;
-    // whoever is about to go out takes the big shot first
-    const aOut = fa.out - t, bOut = fb.out - t, gap = finalOn ? .13 : .05;
-    const aPunch = aHits || (bOut > 0 && bOut < .45), bPunch = (bHits && !(bOut > 0 && bOut < .45)) || (aOut > 0 && aOut < .45);
-    const push = (aPunch ? .02 : 0) - (bPunch ? .02 : 0);
-    want.set(da.n, { x: mx - gap + (aPunch ? .012 : 0) + (bPunch ? -.012 : 0), y: my, face: 1, pose: aPunch ? "punch" : "" });
-    want.set(db.n, { x: mx + gap + (bPunch ? -.012 : 0) + (aPunch ? .012 : 0), y: my, face: -1, pose: bPunch ? "punch" : "" });
-    if (aPunch || bPunch) hits.push({ x: mx + push * .5, y: my, big: (aOut > 0 && aOut < .45) || (bOut > 0 && bOut < .45) || finalOn });
+  for (let k = 0, slot = 0; k < keyed.length; k += 2, slot++) {
+    const A = keyed[k], B = keyed[k + 1], cxs = .14 + .72 * ((slot % cols) + .5) / cols, cys = .16 + .68 * (Math.floor(slot / cols) + .5) / rows;
+    const seed = rnd((A[1].n + (B ? B[1].n : 0)) * 3.3 + epoch);
+    let mx = cxs + Math.sin(t * .35 + seed * 6.2) * .04, my = cys + Math.cos(t * .3 + seed * 5.1) * .035;
+    if (!B) { want.set(A[1].n, { x: mx, y: my, lunge: 0 }); continue; }
+    const [, da, fa] = A, [, db, fb] = B;
+    if (finalOn) { mx = .5; my = .52; }
+    const ph = t * (finalOn ? 2.4 : 1.9) + seed * 6.28;
+    // smooth punches: each fighter's fist goes out and back on a curve, alternating
+    let la = Math.pow(Math.max(0, Math.sin(ph)), 3), lb2 = Math.pow(Math.max(0, Math.sin(ph + Math.PI)), 3);
+    const aOut = fa.out - t, bOut = fb.out - t;
+    if (bOut > 0 && bOut < .6) { la = Math.max(la, 1 - bOut / .6); lb2 = 0; }
+    if (aOut > 0 && aOut < .6) { lb2 = Math.max(lb2, 1 - aOut / .6); la = 0; }
+    const gap = finalOn ? .13 : .052;
+    want.set(da.n, { x: mx - gap + la * .014 - lb2 * .01, y: my, lunge: la, face: 1 });
+    want.set(db.n, { x: mx + gap - lb2 * .014 + la * .01, y: my, lunge: lb2, face: -1 });
+    const peak = Math.max(la, lb2); if (peak > .75) hits.push({ x: mx + (la > lb2 ? .02 : -.02), y: my, a: (peak - .75) / .25, big: finalOn || (aOut > 0 && aOut < .6) || (bOut > 0 && bOut < .6) });
   }
   window.__rpos = window.__rpos || new Map(); const RP = window.__rpos; if (t < .05) RP.clear();
   const drawList = [];
   for (const [d, f] of inRing) {
     const w = want.get(d.n); let cur = RP.get(d.n);
-    if (!cur) { cur = { x: w ? w.x : .5, y: 1.12 }; RP.set(d.n, cur); }
-    if (t < f.inn + 1.4 && w) { const u = Math.max(0, (t - f.inn) / 1.4); cur.y = 1.12 - (1.12 - w.y) * u; cur.x += (w.x - cur.x) * .05; }
-    if (w && t < f.out && t >= f.inn + 1.4) { const k = .12; cur.x += (w.x - cur.x) * k; cur.y += (w.y - cur.y) * k; cur.face = w.face; cur.pose = w.pose; }
+    if (!cur) { cur = { x: w ? w.x : .5, y: 1.15, face: 1, lunge: 0 }; RP.set(d.n, cur); }
+    if (w && t < f.out) {
+      const k = t < f.inn + 1.4 ? ease * .6 : ease; let mvx = (w.x - cur.x) * k, mvy = (w.y - cur.y) * k;
+      const cap = (finalOn ? .35 : .24) * dt * (t < f.inn + 1.4 ? 2.2 : 1), len = Math.hypot(mvx, mvy); if (len > cap) { mvx *= cap / len; mvy *= cap / len; } // walking speed, never a zip
+      cur.x += mvx; cur.y += mvy;
+      cur.lunge += (w.lunge - cur.lunge) * Math.min(1, dt * 14); if (w.face) cur.face = w.face;
+    }
     let x = cur.x, y = cur.y, z = 0, rot = 0, a = 1;
-    if (t >= f.out) { if (!cur.fx) { const dx = x - .5, dy = y - .5, l = Math.hypot(dx, dy) || 1; cur.fx = dx / l; cur.fy = dy / l; cur.ox = x; cur.oy = y; }
-      const u = (t - f.out) / 1.2; x = cur.ox + cur.fx * u * .8; y = cur.oy + cur.fy * u * .8; z = Math.sin(Math.PI * Math.min(1, u)) * .28; rot = u * 8; a = Math.max(0, 1 - u * .9); }
-    drawList.push({ d, f, x, y, z, rot, a, face: cur.face || 0, pose: t < f.out ? cur.pose : "" });
+    if (t >= f.out) {
+      if (cur.fx === undefined) { const dx = x - .5, dy = y - .5, l = Math.hypot(dx, dy) || 1; cur.fx = dx / l; cur.fy = dy / l; cur.ox = x; cur.oy = y; }
+      const u = Math.min(1, (t - f.out) / 1.2), e = 1 - Math.pow(1 - u, 2); x = cur.ox + cur.fx * e * .8; y = cur.oy + cur.fy * e * .8; z = Math.sin(Math.PI * u) * .28; rot = e * 6 * (cur.face || 1); a = Math.max(0, 1 - u);
+    }
+    drawList.push({ d, f, x, y, z, rot, a, face: cur.face, pose: t < f.out && cur.lunge > .45 ? "punch" : "", bob: Math.sin(t * 5 + d.ph) * .004 });
   }
   drawList.sort((p, q) => p.y - q.y);
   const big = finalOn ? 1.9 : 1;
   for (const o of drawList) {
-    const X = RX(o.x), Y = RY(o.y) - o.z * side, isMe = me && me.num === o.d.n, sz = s * big;
+    const X = RX(o.x), Y = RY(o.y + (o.bob || 0)) - o.z * side, isMe = me && me.num === o.d.n, sz = s * big;
     cx.save(); cx.globalAlpha = o.a; cx.translate(X, Y); cx.rotate(o.rot);
     if (isMe) { cx.strokeStyle = "#fff"; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(0, sz * .5, sz * .45, sz * .14, 0, 0, 7); cx.stroke(); }
     const winPose = finalOn && t > P.D + FINAL - .2 && o.f.j === P.N - 1;
-    wrestler(colOf(o.d), SKIN[o.d.n % 5], sz, winPose ? "win" : o.pose, o.face ? o.face < 0 : o.x > .5);
+    wrestler(colOf(o.d), SKIN[o.d.n % 5], sz, winPose ? "win" : o.pose, o.face < 0);
     cx.restore();
     if ((inRing.length <= 14 || finalOn || isMe) && o.a > .5) { cx.font = `800 ${finalOn ? 16 : 11}px Barlow,Arial`; cx.textAlign = "center"; const txt = `#${o.d.n} ${o.d.name}`, w = cx.measureText(txt).width + 10;
       cx.fillStyle = isMe ? "#d7262f" : "rgba(8,10,12,.75)"; cx.fillRect(X - w / 2, Y + sz * .58, w, finalOn ? 20 : 15); cx.fillStyle = "#fff"; cx.fillText(txt, X, Y + sz * .58 + (finalOn ? 15 : 11)); }
   }
   // hit sparks
-  for (const h of hits) { const X = RX(h.x), Y = RY(h.y) - s * big * .25, r = (h.big ? 1.6 : 1) * s * big * .32;
-    cx.fillStyle = h.big ? "#ffd23f" : "rgba(255,230,120,.9)"; cx.beginPath();
-    for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2 + t * 3, rr = k % 2 ? r * .45 : r; cx.lineTo(X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr); } cx.closePath(); cx.fill();
-    if (h.big || inRing.length <= 10) { cx.fillStyle = "#d7262f"; cx.font = `900 italic ${Math.round(r * .55)}px Archivo,Arial`; cx.textAlign = "center"; cx.fillText(["POW!", "BAM!", "WHAM!", "BOOM!"][Math.floor(t * 2 + h.x * 9) % 4], X, Y + r * .2); } }
+  for (const h of hits) { const X = RX(h.x), Y = RY(h.y) - s * big * .25, r = (h.big ? 1.6 : 1) * s * big * .32 * (.7 + .3 * h.a);
+    cx.save(); cx.globalAlpha = Math.min(1, h.a * 1.4); cx.fillStyle = h.big ? "#ffd23f" : "rgba(255,230,120,.9)"; cx.beginPath();
+    for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2, rr = k % 2 ? r * .45 : r; cx.lineTo(X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr); } cx.closePath(); cx.fill();
+    if (h.big || inRing.length <= 10) { cx.fillStyle = "#d7262f"; cx.font = `900 italic ${Math.round(r * .55)}px Archivo,Arial`; cx.textAlign = "center"; cx.fillText(["POW!", "BAM!", "WHAM!", "BOOM!"][Math.floor(h.x * 97 + h.y * 31) % 4], X, Y + r * .2); } cx.restore(); }
   // banner and feed
   if (finalOn || t > P.D - 1.2) { const a = byNum.get(finish[0]), b = byNum.get(finish[1]); wn.hidden = false; wn.textContent = a && b ? `FINAL SHOWDOWN · ${b.name} vs ${a.name}` : "FINAL SHOWDOWN"; } else wn.hidden = true;
   if (t < P.D + FINAL + .5) {
