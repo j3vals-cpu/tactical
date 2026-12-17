@@ -76,11 +76,11 @@ function scheduleContent(d, now = Date.now()) {
   else if (next) head.push(`## ⏭️ Next up: ${next.n} <t:${next.a}:R>`);
   out.splice(1, 0, ...head);
   out.push("", `### 💸 Deals · code \`${d.code || "TAC"}\``);
-  for (const x of d.deals || []) out.push(`> **${x.n}** · **${x.o}% off**${x.u ? ` · [claim](${x.u})` : ""}`);
-  out.push(`> **Tradovex** · 7 days free · [try it](https://www.tradovex.app/r/tac)`);
-  out.push(`-# [tacticalcapital.io](${SITE}) · schedule may change`);
+  for (const x of d.deals || []) out.push(`> **${x.n}** · **${x.o}% off**${x.u ? ` · [claim](<${x.u}>)` : ""}`);
+  out.push(`> **Tradovex** · 7 days free · [try it](<https://www.tradovex.app/r/tac>)`);
+  out.push(`-# [tacticalcapital.io](<${SITE}>) · schedule may change`);
   let text = out.join("\n");
-  if (text.length > 1990) text = text.replace(/ · \[claim\]\([^)]+\)/g, "").slice(0, 1990);
+  if (text.length > 1990) text = text.replace(/ · \[claim\]\(<[^>]+>\)/g, "").slice(0, 1990);
   return text;
 }
 

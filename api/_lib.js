@@ -32,6 +32,8 @@ async function readJson(req) {
 
 const str = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
 const url = (v) => { const s = str(v, 500); return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : ""; };
+// "9-11am" -> "9–11 AM", "7 - 9 pm" -> "7–9 PM": the same look whoever typed it.
+const tidyTime = (t) => str(t, 30).replace(/\s*[-–—]\s*/g, "–").replace(/\s*(am|pm)\b/gi, (m, ap) => " " + ap.toUpperCase());
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // Keeps only the fields the site uses, trimmed to sane lengths.
@@ -44,8 +46,8 @@ function clean(d) {
     days: (Array.isArray(d.days) ? d.days : []).slice(0, 7).map((x) => ({
       d: DAYS.includes(x && x.d) ? x.d : "Monday",
       s: (Array.isArray(x && x.s) ? x.s : []).slice(0, 6).map((s) => s && s.off
-        ? { t: str(s.t, 30), n: str(s.n, 40), off: true, note: str(s.note, 80) }
-        : { t: str(s && s.t, 30), n: str(s && s.n, 40), who: (Array.isArray(s && s.who) ? s.who : String((s && s.who) || "").split(",")).map((w) => str(w, 30)).filter(Boolean).slice(0, 8) }),
+        ? { t: tidyTime(s.t), n: str(s.n, 40), off: true, note: str(s.note, 80) }
+        : { t: tidyTime(s && s.t), n: str(s && s.n, 40), who: (Array.isArray(s && s.who) ? s.who : String((s && s.who) || "").split(",")).map((w) => str(w, 30)).filter(Boolean).slice(0, 8) }),
     })),
     deals: (Array.isArray(d.deals) ? d.deals : []).slice(0, 20).map((x) => ({
       m: str(x && x.m, 20), n: str(x && x.n, 40), o: str(x && x.o, 6), w: str(x && x.w, 140), u: url(x && x.u), l: str(x && x.l, 300).replace(/^http:/i, "https:"),
