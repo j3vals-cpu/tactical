@@ -302,9 +302,20 @@ footer p{margin:0 0 8px}
 </div>
 <figure><video src="assets/tradovex-demo.mp4" poster="assets/tradovex-demo.jpg" width="1280" height="642" autoplay muted loop playsinline preload="metadata" aria-label="Tradovex on Tradovate: sizing a trade from a dollar risk, setting the stop and target, dragging them on the chart"></video><figcaption>Tradovex on Tradovate, live: risk in dollars, stop and target set before the entry.</figcaption></figure>
 </div></section>
+<style>
+.fsoc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
+.fsoc a{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid #2c2e32;border-radius:999px;background:#111215;color:#c9ccd0;font-weight:700;font-size:13px;text-decoration:none}
+.fsoc a:hover{border-color:#f2f2f0;color:#fff}
+.fsoc a.tv{color:#CFE3EE;border-color:#3b4a52}
+.fsoc svg{width:15px;height:15px;fill:currentColor;flex:none}
+.fsoc .lb{color:#6e7278;font-size:13px;margin-right:2px}
+</style>
 <footer class="band"><div class="wrap"><img src="assets/logo.png" alt="">
 <div><p style="color:#e8e9ea;font-weight:700">Tactical Capital</p>
-<p>Trading futures and crypto derivatives carries a high risk of loss and isn't suitable for everyone. Nothing on this site or on stream is financial advice, and past results don't guarantee future ones. Partner links may earn us a commission.</p><p><a href="https://discord.gg/tacticalcapital" target="_blank" rel="noopener">Discord ↗</a> · <a href="https://www.instagram.com/tactical.capital/" target="_blank" rel="noopener">Instagram @tactical.capital ↗</a></p><p>© 2026 Tactical Capital</p></div></div></footer>
+<p>Trading futures and crypto derivatives carries a high risk of loss and isn't suitable for everyone. Nothing on this site or on stream is financial advice, and past results don't guarantee future ones. Partner links may earn us a commission.</p>
+<div class="fsoc"><a href="https://discord.gg/tacticalcapital" target="_blank" rel="noopener">Discord</a><a href="https://www.instagram.com/tactical.capital/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 7.6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM7.5 2.5h9A5 5 0 0 1 21.5 7.5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zm0 1.8A3.2 3.2 0 0 0 4.3 7.5v9a3.2 3.2 0 0 0 3.2 3.2h9a3.2 3.2 0 0 0 3.2-3.2v-9a3.2 3.2 0 0 0-3.2-3.2z"/></svg>@tactical.capital</a><a class="tv" href="https://www.tradovex.app/r/tac" target="_blank" rel="noopener"><img src="assets/tradovex-mark.svg" alt="" style="width:16px;height:16px;border-radius:4px;box-shadow:none">Tradovex</a></div>
+<div class="fsoc"><span class="lb">Site by J3</span><a href="https://x.com/j3_trades" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.8-6.3L5.4 21H2.3l7.2-8.3L2 3h6.3l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>@j3_trades</a><a href="https://www.instagram.com/j3.trades/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 7.6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM7.5 2.5h9A5 5 0 0 1 21.5 7.5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zm0 1.8A3.2 3.2 0 0 0 4.3 7.5v9a3.2 3.2 0 0 0 3.2 3.2h9a3.2 3.2 0 0 0 3.2-3.2v-9a3.2 3.2 0 0 0-3.2-3.2z"/></svg>@j3.trades</a><a href="https://www.tiktok.com/@j3trades" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2h-3.2v13.4a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.3a6.1 6.1 0 1 0 5.2 6.1V8.6a7.8 7.8 0 0 0 4.5 1.4V6.8a4.6 4.6 0 0 1-4.5-4.8z"/></svg>@j3trades</a></div>
+<p>© 2026 Tactical Capital</p></div></div></footer>
 
 <script>
 {
@@ -439,6 +450,7 @@ let shown=false;
 function open(){if(shown||get("tacJoined"))return;const no=Number(get("tacPopNo")||0);if(no&&Date.now()-no<7*864e5)return;
  shown=true;jp.hidden=false;requestAnimationFrame(()=>jp.classList.add("on"));setTimeout(()=>{try{$("jpN").focus({preventScroll:true})}catch(e){}},260)}
 function close(){jp.classList.remove("on");setTimeout(()=>{jp.hidden=true},260);if(!get("tacJoined"))put("tacPopNo",String(Date.now()))}
+document.addEventListener("click",(e)=>{const a=e.target.closest("[data-join]");if(!a)return;e.preventDefault();shown=false;try{localStorage.removeItem("tacPopNo")}catch(x){}if(get("tacJoined")){jp.hidden=false;jp.classList.add("ok");requestAnimationFrame(()=>jp.classList.add("on"))}else open()});
 jp.addEventListener("click",(e)=>{if(e.target===jp||e.target.closest("[data-x]"))close()});
 addEventListener("keydown",(e)=>{if(e.key==="Escape"&&jp.classList.contains("on"))close()});
 setTimeout(open,700);
