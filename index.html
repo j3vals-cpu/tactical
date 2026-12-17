@@ -206,7 +206,47 @@ nav .btn{min-height:40px;padding:0 14px;font-size:15px}
 </style>
 <section class="band" id="schedule"><div class="wrap">
 <h2 class="big chrome">On stream</h2>
-<p class="sub" id="sub">All times Eastern. Provisional, may change week to week.</p>
+<p class="sub" id="sub">All times Eastern. Provisional, may change week to week.</p><div class="nxt" id="nxt" hidden><div class="nl"><span class="k" id="nxK">Next stream</span><b class="big" id="nxN"></b><span class="w" id="nxW"></span></div>
+<div class="nc" id="nxC"><span><b id="nxD">0</b><i>days</i></span><span><b id="nxH">00</b><i>hrs</i></span><span><b id="nxM">00</b><i>min</i></span><span><b id="nxS">00</b><i>sec</i></span></div></div>
+<style>
+.nxt{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin:18px 0 26px;padding:18px 22px;border:1px solid #2c2e32;background:linear-gradient(90deg,#111215,#0c0d0f)}
+.nxt[hidden]{display:none}
+.nxt .nl{display:flex;flex-direction:column;gap:2px}
+.nxt .k{font-weight:700;font-size:13px;color:#80848a}
+.nxt.live{border-color:#7a2a20;background:linear-gradient(90deg,#2a0d08,#0c0d0f)}.nxt.live .k{color:#ff6a3d}
+.nxt b.big{font-size:clamp(26px,3.4vw,40px)}
+.nxt .w{color:#9a9ea4;font-size:15px}
+.nc{display:flex;gap:8px}
+.nc span{display:flex;flex-direction:column;align-items:center;min-width:66px;padding:8px 6px;border:1px solid #2c2e32;background:#0b0c0d}
+.nc b{font:900 italic clamp(26px,3.4vw,38px)/1 Archivo,"Arial Black",sans-serif;font-variant-numeric:tabular-nums;color:#f2f2f0}
+.nc i{font-style:normal;font-size:12px;font-weight:700;color:#6e7278;margin-top:4px}
+.nc span.z{display:none}
+@media(max-width:640px){.nxt{padding:14px}.nc{width:100%}.nc span{flex:1;min-width:0}}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i);
+function rng(t){const m=String(t||"").replace(/\s+/g,"").toUpperCase().match(/^(\d{1,2})(?::(\d{2}))?(AM|PM)?[–\-—TO]+(\d{1,2})(?::(\d{2}))?(AM|PM)$/);if(!m)return null;
+ const h=(hh,mm,ap)=>(Number(hh)%12+(ap==="PM"?12:0))*60+Number(mm||0);const end=h(m[4],m[5],m[6]);let ap=m[3]||m[6];let st=h(m[1],m[2],ap);if(!m[3]&&st>end)st=h(m[1],m[2],ap==="PM"?"AM":"PM");return[st,end>st?end:end+1440]}
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function nyNow(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"long",hour:"numeric",minute:"numeric",second:"numeric",hour12:false}).formatToParts(new Date());const g=k=>p.find(x=>x.type===k).value;
+ return{day:DAYS.indexOf(g("weekday")),secs:(Number(g("hour"))%24)*3600+Number(g("minute"))*60+Number(g("second"))}}
+const pad=n=>String(n).padStart(2,"0");
+function tick(){const S=window.__S;if(!S||!S.days)return;const now=nyNow();let best=null;
+ for(let k=0;k<8&&!best;k++){const dn=DAYS[(now.day+k)%7],day=(S.days||[]).find(d=>d.d===dn);if(!day)continue;
+  const list=(day.s||[]).filter(x=>!x.off).map(x=>({x,r:rng(x.t)})).filter(o=>o.r).sort((a,b)=>a.r[0]-b.r[0]);
+  for(const o of list){const st=k*86400+o.r[0]*60-now.secs,en=k*86400+o.r[1]*60-now.secs;if(en<=0)continue;if(!best||st<best.st)best={...o,st,en,k};}
+ }
+ const box=$("nxt");if(!best){box.hidden=true;return}box.hidden=false;
+ const live=best.st<=0,left=live?best.en:best.st;box.classList.toggle("live",live);
+ $("nxK").textContent=live?"🔴 Live now · ends in":"Next stream";$("nxN").textContent=best.x.n;
+ const when=new Date(Date.now()+best.st*1000),loc=when.toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"});
+ $("nxW").textContent=(best.x.who&&best.x.who.length?best.x.who.join(", ")+" · ":"")+(live?"Watch on Discord":`${loc} your time`);
+ const d=Math.floor(left/86400),h=Math.floor(left%86400/3600),m=Math.floor(left%3600/60),s=Math.floor(left%60);
+ $("nxD").textContent=d;$("nxD").parentNode.classList.toggle("z",d===0);$("nxH").textContent=pad(h);$("nxM").textContent=pad(m);$("nxS").textContent=pad(s);}
+setInterval(tick,1000);setTimeout(tick,50);
+}
+</script>
 <div id="week"></div><style>
 .tmr{display:flex;align-items:center;gap:16px;width:100%;margin-top:22px;padding:12px 16px;border:1px solid #2c2e32;background:#0d0e10;color:#f2f2f0;font:inherit;text-align:left;cursor:pointer}
 .tmr:hover{border-color:#5a5e63;background:#121316}
