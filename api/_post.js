@@ -118,9 +118,6 @@ function scheduleEmbed(d, now = Date.now()) {
   });
   // keep the grid even: three cards a row
   while (fields.length % 3) fields.push({ name: "\u200b", value: "\u200b", inline: true });
-  const deals = (d.deals || []).map((x) => `**${x.n}** \`${x.o}% off\`${x.u ? ` · [Claim](${x.u})` : ""}`);
-  deals.push(`**Tradovex** \`7 days free\` · [Try it](https://www.tradovex.app/r/tac)`);
-  fields.push({ name: `💸 Deals · use code ${d.code || "TAC"}`, value: deals.join("\n").slice(0, 1024), inline: false });
   const top = live.length ? `🔴 **LIVE NOW: ${live.join(" & ")}** · [watch](${SITE}/#schedule)` : next ? `⏭️ Next up: **${next.n}** <t:${next.a}:R>` : "";
   return {
     author: { name: "TACTICAL CAPITAL", icon_url: LOGO, url: SITE },
