@@ -420,7 +420,7 @@ const set=()=>{const r=hero.clientWidth<700?115:Math.max(130,Math.min(250,hero.c
 hero.addEventListener("pointermove",e=>{const b=hero.getBoundingClientRect();tx=(e.clientX-b.left)/b.width;ty=(e.clientY-b.top)/b.height;last=performance.now()});
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function loop(t){if(t-last>2200&&!still&&!window.__scopeHold){const mob=hero.clientWidth<700;tx=(mob?.5:.55)+Math.sin(t/2600)*(mob?.24:.26);ty=mob?.27+Math.sin(t/1700)*.07:.45+Math.sin(t/1700)*.18}cx+=(tx-cx)*.09;cy+=(ty-cy)*.09;set();requestAnimationFrame(loop)}
-window.__scope={get:()=>[cx,cy],aim:(x,y)=>{tx=x;ty=y;last=performance.now()}};set();requestAnimationFrame(loop);
+window.__scope={get:()=>[cx,cy],aim:(x,y)=>{tx=x;ty=y;last=performance.now()},snap:(x,y)=>{tx=cx=x;ty=cy=y;last=performance.now();set()}};set();requestAnimationFrame(loop);
 // nav
 const nav=$("nav");addEventListener("scroll",()=>nav.classList.toggle("solid",scrollY>40),{passive:true});
 // data
@@ -585,6 +585,14 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&im.classList.contains("on"))
 .hero{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.hero .hcopy p{-webkit-user-select:text;user-select:text}
 @media(max-width:700px){.inf h4{display:block;margin:0 0 2px;font-size:26px}}
 .hero.play{touch-action:none;cursor:none}
+.gquit{display:none}
+@media(max-width:700px){
+.hero.arena{position:fixed;inset:0;z-index:30;height:100svh;min-height:0;padding:0;touch-action:none}
+.hero.arena .hcopy,.hero.arena .hint{display:none}
+.hero.arena .gquit{display:grid;place-items:center;position:absolute;top:14px;right:14px;z-index:7;width:40px;height:40px;border:1px solid #3a3d42;border-radius:50%;background:rgba(12,13,15,.9);color:#e8eaec;font-size:24px}
+.hero.arena .ghud{top:20px;left:16px;transform:none}
+.hero.arena .gcd{top:46%;width:min(320px,84vw)}
+}
 .hero.play .reti{z-index:4}
 .sleigh{position:absolute;left:0;top:0;width:240px;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 12px rgba(0,0,0,.8));display:none}
 .hero.play .sleigh{display:block}
@@ -657,7 +665,7 @@ const gameOn=()=>!!(window.__S&&window.__S.game&&window.__S.game.on!==false);
 const SVG='<svg viewBox="0 0 240 80" aria-hidden="true"><g fill="#cfd3d8">'+[0,52].map(o=>`<g transform="translate(${o} 0)"><ellipse cx="35" cy="42" rx="19" ry="8.5"/><path d="M20 40 Q14 34 12 26 L17 25 Q20 33 27 37Z"/><ellipse cx="10" cy="24" rx="7.5" ry="4.6"/><path d="M12 20 L9 10 M10.5 15 L6 12 M13 19 L18 10 M16 14 L20 13" stroke="#cfd3d8" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M22 47 L14 60 M27 49 L22 62 M46 47 L55 58 M50 46 L61 55" stroke="#cfd3d8" stroke-width="3" stroke-linecap="round"/><path d="M53 38 l6 -4" stroke="#cfd3d8" stroke-width="3" stroke-linecap="round"/></g>`).join("")+'</g><circle cx="2.8" cy="24" r="2.8" fill="#ff3b44"/><path d="M40 40 L138 50 M92 40 L138 50" stroke="#8e9298" stroke-width="1.2"/><circle cx="204" cy="28" r="12" fill="#b9bec4"/><circle cx="178" cy="31" r="12" fill="#d7262f"/><circle cx="176" cy="15" r="6.5" fill="#f1d3b8"/><path d="M169 17 Q176 30 183 17 Q180 22 176 22 Q172 22 169 17Z" fill="#fff"/><path d="M169 12 Q176 2 186 6 L190 13 Q180 9 169 12Z" fill="#d7262f"/><circle cx="190" cy="13" r="2.6" fill="#fff"/><path d="M134 40 H200 Q214 40 216 24 L223 24 Q222 58 196 58 H146 Q134 58 134 46Z" fill="#b3141c"/><path d="M134 44 H214" stroke="#e8c770" stroke-width="2"/><path d="M128 68 H206 Q222 68 224 56 M150 58 V68 M192 58 V68" stroke="#cfd3d8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
 const sl=document.createElement("div");sl.className="sleigh";sl.innerHTML=SVG;H.appendChild(sl);
 const pill=document.createElement("div");pill.className="gpill";pill.hidden=true;H.appendChild(pill);
-const hud=document.createElement("div");hud.className="ghud";hud.innerHTML='<span>Aim, then let go to shoot</span><span class="b"></span><span class="tm"><i></i></span>';H.appendChild(hud);
+const hud=document.createElement("div");hud.className="ghud";hud.innerHTML='<span>'+(matchMedia("(pointer:coarse)").matches?"Tap Santa to shoot":"Aim, then let go to shoot")+'</span><span class="b"></span><span class="tm"><i></i></span>';H.appendChild(hud);
 const gm=document.getElementById("gm"),gmb=document.getElementById("gmb");
 
 // --- unlock: drag the scope and let go, twice ---
@@ -672,12 +680,15 @@ let started=false,mv=0;try{started=!!sessionStorage.getItem("tacCd")}catch(e){}
 H.addEventListener("pointermove",e=>{if(started||playing||busy(e)||!gameOn()||played())return;
   if(e.pointerType==="mouse"){mv+=Math.abs(e.movementX)+Math.abs(e.movementY);if(mv<60)return}else if(!down||down.m<25)return;
   started=true;countdown()});
-const cdb=document.createElement("div");cdb.className="gcd";cdb.hidden=true;cdb.innerHTML='<span class="t">🎅 Get ready to shoot Santa</span><b class="n big">5</b><span class="s">Aim with the scope, let go to shoot</span><button type="button">Not now</button>';H.appendChild(cdb);
+const cdb=document.createElement("div");cdb.className="gcd";cdb.hidden=true;cdb.innerHTML='<span class="t">🎅 Get ready to shoot Santa</span><b class="n big">5</b><span class="s">'+(matchMedia("(pointer:coarse)").matches?"Tap the sleigh to shoot":"Aim with the scope, let go to shoot")+'</span><button type="button">Not now</button>';H.appendChild(cdb);
 let cdi=0;
-function countdown(){try{sessionStorage.setItem("tacCd","1")}catch(e){}let n=5;const nb=cdb.querySelector(".n");nb.textContent=n;cdb.hidden=false;
+function countdown(){try{sessionStorage.setItem("tacCd","1")}catch(e){}arena(true);let n=5;const nb=cdb.querySelector(".n");nb.textContent=n;cdb.hidden=false;
   const tick=()=>{nb.classList.remove("pulse");void nb.offsetWidth;nb.classList.add("pulse")};tick();
   cdi=setInterval(()=>{n--;if(n>0){nb.textContent=n;tick();return}clearInterval(cdi);nb.textContent="GO!";tick();setTimeout(()=>{cdb.hidden=true;play()},550)},1000)}
-cdb.querySelector("button").onclick=()=>{clearInterval(cdi);cdb.hidden=true};
+cdb.querySelector("button").onclick=()=>{clearInterval(cdi);cdb.hidden=true;arena(false)};
+const quit=document.createElement("button");quit.type="button";quit.className="gquit";quit.setAttribute("aria-label","Quit the game");quit.textContent="×";H.appendChild(quit);
+quit.onclick=()=>{clearInterval(cdi);cdb.hidden=true;end()};
+function arena(on){const mob=innerWidth<=700;H.classList.toggle("arena",on&&mob);document.documentElement.style.overflow=on&&mob?"hidden":"";if(on&&mob)scrollTo(0,0)}
 function showPill(pop){
   pill.innerHTML=played()?'<span>🎅 You’ve had today’s go. Back tomorrow!</span><button class="gx" type="button" aria-label="Close">×</button>'
     :'<span>🎅 Secret unlocked: shoot Santa to win</span><button class="gp" type="button">Play</button><button class="gx" type="button" aria-label="Close">×</button>';
@@ -689,23 +700,23 @@ function showPill(pop){
 let playing=false,shots=0,t0=0,raf=0,pos={x:0,y:0},lane={y:0,vx:0,ph:0},aimTouch=false,hitLock=false;
 const TIME=20000;
 function zone(){const W=H.clientWidth,Hh=H.clientHeight,mob=W<700;const cp=document.querySelector(".hcopy");
-  const top=mob?96:96,bot=mob?Math.max(top+60,(cp?cp.offsetTop:300)-sl.offsetHeight-10):Hh*.56;return{W,top,bot}}
-function newLane(){const z=zone(),w=sl.offsetWidth;lane={y:z.top+Math.random()*Math.max(10,z.bot-z.top),vx:-(z.W+w)/(H.clientWidth<700?3.4:4.6),ph:Math.random()*6};pos.x=z.W+10}
-function play(){if(playing)return;pill.hidden=true;playing=true;hitLock=false;shots=3;t0=performance.now();window.__scopeHold=true;H.classList.add("play");sl.classList.remove("hit");newLane();drawHud();
+  const top=mob?110:96,bot=mob?(H.classList.contains("arena")?Hh-sl.offsetHeight-90:Math.max(top+60,(cp?cp.offsetTop:300)-sl.offsetHeight-10)):Hh*.56;return{W,top,bot}}
+function newLane(){const z=zone(),w=sl.offsetWidth;lane={y:z.top+Math.random()*Math.max(10,z.bot-z.top),vx:-(z.W+w)/(H.clientWidth<700?4.4:4.6),ph:Math.random()*6};pos.x=z.W+10}
+function play(){if(playing)return;pill.hidden=true;arena(true);playing=true;hitLock=false;shots=3;t0=performance.now();window.__scopeHold=true;H.classList.add("play");sl.classList.remove("hit");newLane();drawHud();
   let lt=performance.now();const step=t=>{const dt=Math.min(.05,(t-lt)/1000);lt=t;
     if(!hitLock){pos.x+=lane.vx*dt;pos.y=lane.y+Math.sin(t/380+lane.ph)*10;if(pos.x<-sl.offsetWidth-10)newLane();sl.style.transform=`translate(${pos.x}px,${pos.y}px)`}
     const left=1-(t-t0)/TIME;hud.querySelector(".tm i").style.transform=`scaleX(${Math.max(0,left)})`;
     if(left<=0&&!hitLock){end();return away()}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 function drawHud(){hud.querySelector(".b").textContent="●".repeat(shots)+"○".repeat(3-shots)}
-function end(){playing=false;cancelAnimationFrame(raf);window.__scopeHold=false;H.classList.remove("play")}
+function end(){playing=false;cancelAnimationFrame(raf);window.__scopeHold=false;H.classList.remove("play");arena(false)}
 const local=e=>{const b=H.getBoundingClientRect();return[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};
-H.addEventListener("pointerdown",e=>{if(!playing||busy(e))return;aimTouch=e.pointerType!=="mouse";if(aimTouch){SC().aim(...local(e))}e.preventDefault()});
-H.addEventListener("pointermove",e=>{if(playing&&aimTouch&&e.buttons)SC().aim(...local(e))});
-H.addEventListener("pointerup",e=>{if(!playing||hitLock||busy(e))return;fire()});
+H.addEventListener("pointerdown",e=>{if(!playing||busy(e))return;aimTouch=e.pointerType!=="mouse";if(aimTouch){SC().snap(...local(e))}e.preventDefault()});
+H.addEventListener("pointermove",e=>{if(playing&&aimTouch&&e.buttons)SC().snap(...local(e))});
+H.addEventListener("pointerup",e=>{if(!playing||hitLock||busy(e))return;fire(e.pointerType!=="mouse"?e:null)});
 function fx(x,y,txt,cls){const f=document.createElement("div");f.className="gflash";f.style.left=x+"px";f.style.top=y+"px";H.appendChild(f);setTimeout(()=>f.remove(),400);
   if(txt){const t=document.createElement("div");t.className="gfx "+(cls||"");t.textContent=txt;t.style.left=x+"px";t.style.top=y+"px";H.appendChild(t);setTimeout(()=>t.remove(),950)}}
-function fire(){const[cx,cy]=SC().get(),x=cx*H.clientWidth,y=cy*H.clientHeight;shots--;drawHud();
-  const w=sl.offsetWidth,h=sl.offsetHeight,pad=14,hit=x>pos.x-pad&&x<pos.x+w+pad&&y>pos.y-pad&&y<pos.y+h+pad;
+function fire(te){let[cx,cy]=SC().get();if(te)[cx,cy]=local(te);const x=cx*H.clientWidth,y=cy*H.clientHeight;shots--;drawHud();
+  const w=sl.offsetWidth,h=sl.offsetHeight,pad=te?28:14,hit=x>pos.x-pad&&x<pos.x+w+pad&&y>pos.y-pad&&y<pos.y+h+pad;
   if(hit){hitLock=true;fx(x,y,"HIT!","hit");sl.classList.add("hit");shoot();return}
   fx(x,y,"Missed");if(shots<=0){setTimeout(()=>{if(playing&&!hitLock){end();away()}},450)}}
 
