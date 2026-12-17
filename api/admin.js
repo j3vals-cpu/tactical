@@ -9,10 +9,15 @@ const { schedulePng } = require("./_card.js");
 const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
 
 const lineFor = (s) => s.off
-  ? `~~${s.t} ${s.n}~~ ${s.note || "No stream"}`
-  : `**${s.t}** ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
+  ? `~~${s.t} · ${s.n}~~  *${s.note || "No stream"}*`
+  : `**${s.t}** · ${s.n}${s.who && s.who.length ? ` · ${s.who.join(", ")}` : ""}`;
 
+// The schedule post: every day and stream written out, the deals with their links, and the graphic underneath.
 function scheduleMsg(d, everyone) {
+  const fields = d.days.filter((x) => x.s.length).map((x) => ({ name: x.d, value: x.s.map(lineFor).join("\n").slice(0, 1000), inline: false }));
+  const deals = d.deals.map((x) => `${x.u ? `[${x.n}](${x.u})` : `**${x.n}**`}  ${x.o}% off`);
+  deals.push(`[Tradovex](https://www.tradovex.app/r/tac)  7 days free · our add-on for Tradovate`);
+  fields.push({ name: `💸 Deals · use code ${d.code}`, value: deals.join("\n").slice(0, 1000), inline: false });
   return {
     ...BOT,
     content: everyone ? "@everyone" : "",
@@ -20,9 +25,11 @@ function scheduleMsg(d, everyone) {
     embeds: [{
       title: `📅 Live stream schedule${d.week ? ` · ${d.week}` : ""}`,
       url: `${SITE}/#schedule`,
-      description: `All times EST. Deals with code **${d.code}** at tacticalcapital.io`,
+      description: `${d.note || "All times EST."}`,
       color: 0xc7cbd0,
+      fields,
       image: { url: "attachment://schedule.png" },
+      footer: { text: "tacticalcapital.io" },
     }],
   };
 }
