@@ -30,9 +30,11 @@ function cfg() {
 const SPIN = 9;
 const tail = () => 2 + cfg().spread / 100 * 24;
 const FINAL = 7;
+// rumble length: about one knockout every 1.4s (never shorter than the length set in admin, never longer than 3 minutes)
+const rumbleD = (c) => Math.max(c.len, Math.min(180, ((finish || ducks).length - 2) * 1.4));
 const PACK = (n) => Math.min(n || ducks.length, 8), CARD = 2.4;
-const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? 1.6 + PACK() * CARD + 4 : c.game === "rumble" ? c.len + FINAL + 3 : c.len + tail(); };
-const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? 1.6 + (PACK() - 1) * CARD + 3.2 : c.game === "rumble" ? c.len + FINAL + .8 : c.len + 1.5; };
+const endT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + 2 : c.game === "pack" ? 1.6 + PACK() * CARD + 4 : c.game === "rumble" ? rumbleD(c) + FINAL + 3 : c.len + tail(); };
+const revealT = () => { const c = cfg(); return c.game === "wheel" ? SPIN + .4 : c.game === "pack" ? 1.6 + (PACK() - 1) * CARD + 3.2 : c.game === "rumble" ? rumbleD(c) + FINAL + .8 : c.len + 1.5; };
 
 // ---------- state ----------
 let off = 0, ducks = [], byNum = new Map(), finish = null, rank = new Map(), startMs = null, replayAt = null, me = null, lastLoad = 0;
@@ -275,9 +277,9 @@ function drawWheel(c, th, t, live, tt) {
 // The final two fight a 1v1 showdown and the runner-up is thrown out last.
 let plan = null, planKey = "";
 function rumblePlan(c) {
-  const key = (finish || []).join(",") + "|" + c.len + "|" + (W < 700); if (planKey === key) return plan; planKey = key;
+  const key = (finish || []).join(",") + "|" + rumbleD(c) + "|" + (W < 700); if (planKey === key) return plan; planKey = key;
   if (!finish || finish.length < 2) return plan = null;
-  const N = finish.length, D = c.len, L = finish.slice().reverse(), CAP = Math.min(N, W < 700 ? 12 : 20), m = new Map();
+  const N = finish.length, D = rumbleD(c), L = finish.slice().reverse(), CAP = Math.min(N, W < 700 ? 12 : 20), m = new Map();
   L.forEach((n, j) => {
     const out = j < N - 2 ? D * (j + 1) / (N - 1) : j === N - 2 ? D + FINAL - .6 : Infinity;
     let inn = j < CAP ? 0 : D * (j - CAP + 1) / (N - 1) + .15;
@@ -321,7 +323,7 @@ function drawRumble(c, th, t, live, tt) {
     for (let i = 0; i < n; i++) { const d = ducks[i], x = RX(.12 + (i % 5) * .19), y = RY(.15 + Math.floor(i / 5) * .22) + Math.sin(tt * 2 + i) * 2; cx.save(); cx.translate(x, y); wrestler(c.colors === "player" && d.color ? d.color : RAINBOW[d.n % 10], SKIN[d.n % 5], s, "", i % 2); cx.restore(); }
     return; }
   const finalOn = t >= P.D, inRing = [];
-  for (const d of ducks) { const f = P.m.get(d.n); if (!f) continue; if (t >= f.inn && t < f.out + 1) inRing.push([d, f]); }
+  for (const d of ducks) { const f = P.m.get(d.n); if (!f) continue; if (t >= f.inn && t < f.out + 1.3) inRing.push([d, f]); }
   const colOf = (d) => c.colors === "player" && d.color ? d.color : c.colors === "classic" ? (d.n % 2 ? "#d7262f" : "#c7cbd0") : RAINBOW[d.n % 10];
   const posOf = (d, f, t) => {
     if (finalOn && f.j >= P.N - 2) { const a = f.j === P.N - 1 ? -1 : 1, k = t - P.D, near = .5 + a * (.17 - .1 * Math.max(0, Math.sin(k * 4)));
@@ -352,10 +354,11 @@ function drawRumble(c, th, t, live, tt) {
   for (const [d, f] of inRing) {
     const w = want.get(d.n); let cur = RP.get(d.n);
     if (!cur) { cur = { x: w ? w.x : .5, y: 1.12 }; RP.set(d.n, cur); }
-    if (w && t < f.out) { const k = t < f.inn + .6 ? .06 : .16; cur.x += (w.x - cur.x) * k; cur.y += (w.y - cur.y) * k; cur.face = w.face; cur.pose = w.pose; }
+    if (t < f.inn + 1.4 && w) { const u = Math.max(0, (t - f.inn) / 1.4); cur.y = 1.12 - (1.12 - w.y) * u; cur.x += (w.x - cur.x) * .05; }
+    if (w && t < f.out && t >= f.inn + 1.4) { const k = .12; cur.x += (w.x - cur.x) * k; cur.y += (w.y - cur.y) * k; cur.face = w.face; cur.pose = w.pose; }
     let x = cur.x, y = cur.y, z = 0, rot = 0, a = 1;
     if (t >= f.out) { if (!cur.fx) { const dx = x - .5, dy = y - .5, l = Math.hypot(dx, dy) || 1; cur.fx = dx / l; cur.fy = dy / l; cur.ox = x; cur.oy = y; }
-      const u = (t - f.out) / .9; x = cur.ox + cur.fx * u * .8; y = cur.oy + cur.fy * u * .8; z = Math.sin(Math.PI * Math.min(1, u)) * .28; rot = u * 8; a = Math.max(0, 1 - u * .9); }
+      const u = (t - f.out) / 1.2; x = cur.ox + cur.fx * u * .8; y = cur.oy + cur.fy * u * .8; z = Math.sin(Math.PI * Math.min(1, u)) * .28; rot = u * 8; a = Math.max(0, 1 - u * .9); }
     drawList.push({ d, f, x, y, z, rot, a, face: cur.face || 0, pose: t < f.out ? cur.pose : "" });
   }
   drawList.sort((p, q) => p.y - q.y);
