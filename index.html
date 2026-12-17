@@ -548,6 +548,16 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&im.classList.contains("on"))
 .gpill button{height:34px;padding:0 16px;border:0;border-radius:999px;background:#d7262f;color:#fff;font:800 15px Barlow,Arial,sans-serif;cursor:pointer}
 .gpill button:hover{background:#ef3640}
 .gpill .gx{background:none;color:#8e9298;padding:0 8px;font-size:20px}
+.gcd{position:absolute;left:50%;top:40%;z-index:6;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 34px 18px;background:rgba(10,11,13,.9);border:1px solid #3a3d42;box-shadow:0 20px 60px rgba(0,0,0,.7);text-align:center;pointer-events:none}
+.gcd[hidden]{display:none}
+.gcd .t{font:800 18px Barlow,Arial,sans-serif;color:#f2f2f0}
+.gcd .n{display:block;font-size:clamp(70px,10vw,110px);line-height:1.05;color:#fff;text-shadow:0 0 30px rgba(215,38,47,.6)}
+.gcd .n.pulse{animation:cdp .9s ease-out}
+@keyframes cdp{from{transform:scale(1.5);opacity:.2}30%{transform:scale(1);opacity:1}}
+.gcd .s{font-size:14px;color:#9a9ea4}
+.gcd button{pointer-events:auto;margin-top:8px;height:34px;padding:0 14px;border:1px solid #3a3d42;border-radius:999px;background:none;color:#9a9ea4;font:700 14px Barlow,Arial,sans-serif;cursor:pointer}
+.gcd button:hover{color:#fff;border-color:#f2f2f0}
+@media(max-width:700px){.gcd{top:210px;padding:16px 22px 14px}}
 .ghud{position:absolute;left:50%;top:90px;z-index:6;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:8px 16px;border-radius:999px;background:rgba(12,13,15,.85);border:1px solid #2c2e32;color:#d6d8db;font:700 14px Barlow,Arial,sans-serif;white-space:nowrap;pointer-events:none}
 .hero.play .ghud{display:flex}
 .ghud .b{letter-spacing:3px;color:#d7262f}
@@ -606,8 +616,18 @@ const busy=e=>e.target.closest("a,button,input,textarea,.gpill,.hcopy .c");
 H.addEventListener("pointerdown",e=>{if(busy(e))return;down={x:e.clientX,y:e.clientY,m:0}});
 H.addEventListener("pointermove",e=>{if(down)down.m=Math.max(down.m,Math.hypot(e.clientX-down.x,e.clientY-down.y))});
 H.addEventListener("pointercancel",()=>{down=null});
-H.addEventListener("pointerup",e=>{const d=down;down=null;if(playing||unlocked||!d||d.m<40||!gameOn())return;if(++drags>=2)unlock()});
-function unlock(){unlocked=true;showPill(true)}
+H.addEventListener("pointerup",()=>{down=null});
+// the first time they move the scope: "get ready" and a 5 second countdown, then the round starts
+let started=false,mv=0;try{started=!!sessionStorage.getItem("tacCd")}catch(e){}
+H.addEventListener("pointermove",e=>{if(started||playing||busy(e)||!gameOn()||played())return;
+  if(e.pointerType==="mouse"){mv+=Math.abs(e.movementX)+Math.abs(e.movementY);if(mv<60)return}else if(!down||down.m<25)return;
+  started=true;countdown()});
+const cdb=document.createElement("div");cdb.className="gcd";cdb.hidden=true;cdb.innerHTML='<span class="t">🎅 Get ready to shoot Santa</span><b class="n big">5</b><span class="s">Aim with the scope, let go to shoot</span><button type="button">Not now</button>';H.appendChild(cdb);
+let cdi=0;
+function countdown(){try{sessionStorage.setItem("tacCd","1")}catch(e){}let n=5;const nb=cdb.querySelector(".n");nb.textContent=n;cdb.hidden=false;
+  const tick=()=>{nb.classList.remove("pulse");void nb.offsetWidth;nb.classList.add("pulse")};tick();
+  cdi=setInterval(()=>{n--;if(n>0){nb.textContent=n;tick();return}clearInterval(cdi);nb.textContent="GO!";tick();setTimeout(()=>{cdb.hidden=true;play()},550)},1000)}
+cdb.querySelector("button").onclick=()=>{clearInterval(cdi);cdb.hidden=true};
 function showPill(pop){
   pill.innerHTML=played()?'<span>🎅 You’ve had today’s go. Back tomorrow!</span><button class="gx" type="button" aria-label="Close">×</button>'
     :'<span>🎅 Secret unlocked: shoot Santa to win</span><button class="gp" type="button">Play</button><button class="gx" type="button" aria-label="Close">×</button>';
@@ -656,7 +676,8 @@ function naughty(already){open(`<div class="em">🎅</div><h3 class="big">You’
   <p>It’s okay. Join our free Discord for more chances to win giveaways.</p><div class="ac">${joinBtn}</div><p class="sm">One go a day. Come back tomorrow.</p>`)}
 function away(){open(`<div class="em">🛷</div><h3 class="big">Santa got away</h3><p>Out of shots. Lead the sleigh a little and let go.</p>
   <div class="ac"><button class="btn w" type="button" id="gagain">Play again</button></div>`);document.getElementById("gagain").onclick=()=>{close();setTimeout(play,250)}}
-function oops(msg){open(`<div class="em">🎄</div><h3 class="big">Santa’s sleigh jammed</h3><p>${esc(msg||"Something went wrong. Try again in a minute.")}</p><div class="ac">${joinBtn}</div>`)}
+function oops(msg){open(`<div class="em">🎄</div><h3 class="big">That shot didn’t count</h3><p>Something went wrong on our side, so this wasn’t your go. You haven’t lost.</p>${msg?`<p class="sm">${esc(msg)}</p>`:""}
+  <div class="ac"><button class="btn w" type="button" id="gretry">Try again</button></div>`);document.getElementById("gretry").onclick=()=>{close();setTimeout(play,250)}}
 function win(code,prize){open(`<div class="em">🎁</div><h3 class="big">You hit Santa!</h3><p>You won</p><span class="pz">${esc(prize)}</span>
   <p>Leave your email and Discord username, then show your code in our Discord to claim it.</p>
   <form id="gf" novalidate><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">

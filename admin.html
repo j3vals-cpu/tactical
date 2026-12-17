@@ -101,7 +101,7 @@ button:disabled{opacity:.5;cursor:default}
 <p style="margin-top:12px"><button class="sm" id="saveHooks" type="button">Save webhooks</button> <span class="msg" id="hmsg" role="status"></span></p>
 </main>
 <div class="bar"><div class="in">
-<label><input type="checkbox" id="ps" checked> Post schedule to Discord</label>
+<label><input type="checkbox" id="ps"> Post schedule to Discord</label>
 <label><input type="checkbox" id="pd"> Post deals to Discord</label>
 <label><input type="checkbox" id="pe"> Ping @everyone</label>
 <span class="sp"></span><span class="msg" id="smsg" role="status"></span>
@@ -184,7 +184,7 @@ $("save").onclick=async()=>{
   $("save").disabled=true;m.className="msg";m.textContent="Saving…";
   try{
     const j=await api({action:"save",data,who:localStorage.getItem("tacWho")||"",post:{schedule:$("ps").checked,deals:$("pd").checked,everyone:$("pe").checked}});
-    S=data;$("prev").src="/api/schedule-image?w=1280&t="+Date.now();
+    ["ps","pd","pe"].forEach(i=>$(i).checked=false);S=data;$("prev").src="/api/schedule-image?w=1280&t="+Date.now();
     const bits=["Site updated"];if(j.posted.length)bits.push("posted "+j.posted.join(" and ")+" to Discord");
     m.className="msg "+(j.errors.length?"bad":"ok");m.textContent=bits.join(", ")+"."+(j.errors.length?" "+j.errors.join(" "):"");
   }catch(e){m.className="msg bad";m.textContent=e.message}
@@ -208,6 +208,8 @@ async function loadWins(redeem){try{const j=await api({action:"wins",redeem});co
 $("loadWins").onclick=()=>loadWins();
 $("csv").onclick=()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["name","email","joined"],...LEADS.map(l=>[l.name,l.email,l.at])].map(r=>r.map(q).join(",")).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="tac-email-list.csv";a.click()};
+// only a schedule edit ticks "Post schedule"; prizes, deals and settings save quietly
+["days","week","note"].forEach(i=>{const e=$(i);["input","change","click"].forEach(t=>e.addEventListener(t,ev=>{if(t!=="click"||ev.target.closest("button"))$("ps").checked=true}))});
 if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});
 </script>
 </body></html>
