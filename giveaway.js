@@ -431,7 +431,7 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   rr(ax, ay, aw, ah, 4); const ag = cx.createRadialGradient(ax + aw / 2, ay + ah / 2, 2, ax + aw / 2, ay + ah / 2, aw * .7); ag.addColorStop(0, "#fff"); ag.addColorStop(1, shade(tc, -.1)); cx.fillStyle = ag; cx.fill();
   cx.lineWidth = w * (T ? .022 : .015); cx.strokeStyle = T ? "#f3d36a" : "#b8a25a"; cx.stroke();
   cx.drawImage(sprite(d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors })) ), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
-  cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`No. ${String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
+  cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`${d.team ? "TAC Team" : "No. " + String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
   // two moves
   const m1 = MOVES[Math.floor(rnd(sd * 5) * MOVES.length)], m2 = MOVES[Math.floor(rnd(sd * 6 + 1) * MOVES.length)], fx = FX[Math.floor(rnd(sd * 7) * FX.length)];
   let my = ay + ah + w * .14; cx.textAlign = "left";
