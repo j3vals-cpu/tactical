@@ -408,7 +408,7 @@ function drawRumble(c, th, t, live, tt) {
 const MOVES = ["Diamond Hands", "Rug Pull", "Touch Grass", "Revenge Trade", "Buy The Top", "Sell The Bottom", "Ratio", "No Cap", "Main Character Energy", "Liquidity Grab", "FOMO Slam", "Paper Hands Slap", "Stop Hunt", "Delulu Long", "Skill Issue", "It's Giving Breakout", "Lowkey Scalp", "Cope", "Hopium Overdose", "Margin Call", "Doom Scroll", "Rizz Bounce", "Send It", "Big Back Bid", "Fumble The Bag", "Aura Farm"];
 const FX = ["Flip a coin. If heads, your opponent blows their account.", "Does 10 more damage for each red candle this week.", "Your opponent has to touch grass for 1 turn.", "Does nothing, but you feel amazing.", "Discard your stop loss. Trust the process.", "Double damage during the NYAM open.", "Your opponent is now down bad.", "Heal 30. Go outside.", "Both players lose 50. Nobody learns anything.", "Your opponent's chart is now giving bearish.", "Your opponent must post their PnL.", "Lose 20 aura. Worth it."];
 const FLAVOR = ["Has never once followed their trading plan.", "Calls every pump after it happens.", "Thinks support is a personality trait.", "Was \u201cjust watching\u201d and took 14 trades.", "Says \u201cwe're so back\u201d every 20 minutes.", "Risk management? Never heard of her.", "Their stop loss is in another time zone.", "Professional chart stalker. Unpaid.", "Main character of the Discord.", "Deeply unserious. Weirdly profitable.", "Screenshots wins, deletes losses.", "Bought the dip. It kept dipping."];
-const TYPES = [["⚡", "#ffd23f"], ["🔥", "#ff6a3d"], ["💧", "#3aa7e0"], ["🍃", "#5bd15b"], ["🌑", "#9b5cff"], ["💎", "#2ec4d6"]];
+const TYPES = [["⚡", "#ffd23f"], ["🔥", "#ff6a3d"], ["💧", "#3aa7e0"], ["🍃", "#5bd15b"], ["🌑", "#9b5cff"], ["💎", "#2ec4d6"], ["🔮", "#b06cff"]];
 function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
 function wrapText(text, x, y, maxW, lh) { const words = text.split(" "); let line = ""; for (const w of words) { const t2 = line ? line + " " + w : w; if (cx.measureText(t2).width > maxW && line) { cx.fillText(line, x, y); line = w; y += lh; } else line = t2; } cx.fillText(line, x, y); }
 function drawCard(d, x, y, w, holo, c, tt, back) {
@@ -430,7 +430,12 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   const ax = x + w * .08, ay = y + w * .19, aw = w * .84, ah = w * .56;
   rr(ax, ay, aw, ah, 4); const ag = cx.createRadialGradient(ax + aw / 2, ay + ah / 2, 2, ax + aw / 2, ay + ah / 2, aw * .7); ag.addColorStop(0, "#fff"); ag.addColorStop(1, shade(tc, -.1)); cx.fillStyle = ag; cx.fill();
   cx.lineWidth = w * (T ? .022 : .015); cx.strokeStyle = T ? "#f3d36a" : "#b8a25a"; cx.stroke();
-  cx.drawImage(sprite(d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors })) ), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
+  const kind = d.art || ["duck", "dragon", "penguin", "frog"][Math.floor(rnd(sd * 3) * 4)], acol = d.artColor || colorOf(d, Object.assign({}, c, { racer: "duck", colors: c.colors === "classic" ? "rainbow" : c.colors }));
+  const art = window.TAC_ART && ((d.team && window.TAC_ART.team(d.name)) || window.TAC_ART.species(kind, acol));
+  cx.save(); rr(ax, ay, aw, ah, 4); cx.clip();
+  if (art && art.complete && art.naturalWidth) cx.drawImage(art, ax + (aw - ah * 1.02) / 2, ay - ah * .02, ah * 1.02, ah * 1.02);
+  else cx.drawImage(sprite(kind, acol), ax + aw * .2, ay + ah * .02, ah * .95, ah * .95);
+  cx.restore();
   cx.fillStyle = SUB; cx.textAlign = "center"; cx.font = `italic 700 ${w * .038}px Barlow,Arial`; cx.fillText(`${d.team ? "TAC Team" : "No. " + String(d.n).padStart(3, "0")}  ·  Certified ${d.title || ["Degen", "Scalper", "Swing Lord", "Bagholder", "Chart Goblin", "Liquidity Provider"][Math.floor(rnd(sd * 4) * 6)]}`, x + w / 2, ay + ah + w * .055);
   // two moves
   const m1 = MOVES[Math.floor(rnd(sd * 5) * MOVES.length)], m2 = MOVES[Math.floor(rnd(sd * 6 + 1) * MOVES.length)], fx = FX[Math.floor(rnd(sd * 7) * FX.length)];
@@ -446,7 +451,7 @@ function drawCard(d, x, y, w, holo, c, tt, back) {
   cx.fillStyle = T ? "#bfb28a" : "#444"; cx.font = `italic 500 ${w * .038}px Barlow,Arial`; wrapText(d.flavor || FLAVOR[Math.floor(rnd(sd * 10) * FLAVOR.length)], x + w * .08, y + h - w * .16, w * .84, w * .045);
   cx.textAlign = "right"; cx.font = `700 ${w * .034}px Barlow,Arial`; cx.fillStyle = T ? "#f3d36a" : "#555"; cx.fillText(d.team ? "★ TEAM HOLO · TAC 2026" : holo ? "★ SECRET RARE · TAC 2026" : ["●", "◆", "★"][Math.floor(rnd(sd * 11) * 3)] + " TAC 2026", x + w * .92, y + h - w * .06);
   if (holo) { // rainbow foil that moves
-    cx.save(); rr(x, y, w, h, r); cx.clip(); cx.globalCompositeOperation = "overlay";
+    cx.save(); cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.rect(ax + aw, ay, -aw, ah); cx.clip("evenodd"); cx.globalCompositeOperation = "overlay"; // foil everywhere except the art
     const sh = (tt * .35) % 2 - .5, hg = cx.createLinearGradient(x + w * sh - w, y, x + w * sh + w, y + h);
     ["#ff4a54", "#ffd23f", "#5bd15b", "#2ec4d6", "#9b5cff", "#ff5fb0", "#ff4a54"].forEach((col, i, a) => hg.addColorStop(i / (a.length - 1), col)); cx.fillStyle = hg; cx.globalAlpha = .55; cx.fillRect(x, y, w, h);
     cx.globalCompositeOperation = "lighter"; cx.globalAlpha = 1; for (let k = 0; k < 14; k++) { const px = x + rnd(k * 3.1) * w, py = y + w * .2 + rnd(k * 5.3) * w * .55, a = Math.max(0, Math.sin(tt * 3 + k)); cx.fillStyle = `rgba(255,255,255,${a * .9})`; cx.beginPath(); cx.arc(px, py, w * .012 * (1 + a), 0, 7); cx.fill(); }
@@ -473,9 +478,9 @@ const TEAM_CARDS = [
     hits: [["Rip One More Pack", 20], ["Asia Open Grind", 50], ["Night Shift", 40]],
     specials: [["Chase The Pull", 110, "Spend your whole payout on Pokémon cards. Flip a coin. If tails, it's a common."], ["Graded 10", 130, "Heal 40. Your opponent has to admire the slab."], ["Sleep Through London", 90, "Skip your opponent's next session. And yours."]],
     flavor: ["Has more in graded cards than in his trading account.", "Trades Asia, sleeps never.", "Opened 12 packs during one trade."] },
-  { name: "ItalianStallion", hp: 150, type: "🍃", art: "frog", artColor: "#3fbf6f", title: "Translator Needed",
-    hits: [["Mamma Mia", 40], ["Che Bello", 50], ["Espresso Scalp", 30]],
-    specials: [["Switch To Italian", 120, "Explain the whole setup in Italian. Chat understands nothing. The trade still hits."], ["Big Gains Club", 90, "Call it a big gain. It was 4 ticks."], ["Hand Gestures", 100, "Your opponent can't hear you, but they get the point."]],
+  { name: "ItalianStallion", hp: 150, type: "🔮", art: "frog", artColor: "#b06cff", title: "Psychic Translator",
+    hits: [["Mamma Mia", 40], ["Mind Read", 50], ["Telekinetic Espresso", 30]],
+    specials: [["Switch To Italian", 120, "Explain the whole setup in Italian. Chat understands nothing. The trade still hits."], ["Sees The Future", 130, "Predict the move in Italian. Nobody believes you. It happens anyway."], ["Big Gains Club", 90, "Call it a big gain. It was 4 ticks."], ["Hand Gestures", 100, "Your opponent can't hear you, but they get the point."]],
     flavor: ["Half the stream needs subtitles.", "Every candle is \u201cbellissimo\u201d.", "Speaks with his hands, trades with his heart."] },
   { name: "Don", hp: 120, type: "🌑", art: "penguin", artColor: "#2ec4d6", title: "Night Owl",
     hits: [["Asia Range Scalp", 40], ["Night Shift", 30], ["3AM Entry", 50]],
@@ -493,7 +498,7 @@ const TEAM_CARDS = [
     hits: [["Count The Pips", 30], ["Fib Everything", 50], ["Mod Hammer", 40]],
     specials: [["Analysis Paralysis", 110, "Draw 47 lines. Miss the move."], ["Pip Inspection", 100, "Your opponent's entry is off by 2 pips. It matters."], ["Timeout", 90, "Your opponent can't type in chat for one turn."]],
     flavor: ["Has a fib on his fib.", "Mods the chat. Analyses the chat's trades.", "Measures everything in pips. Even time."] },
-  { name: "Zenith Φ Futures", hp: 130, type: "⚡", art: "dragon", artColor: "#9b5cff", title: "Journal Merchant",
+  { name: "Zenith \u03A6 Futures", hp: 130, type: "⚡", art: "dragon", artColor: "#9b5cff", title: "Journal Merchant",
     hits: [["Ascend", 40], ["Golden Ratio", 60], ["Peak Form", 50]],
     specials: [["Journal Plug", 100, "Your opponent must log this trade. Then log the feeling."], ["Peak Performance", 130, "Hit the zenith. Then explain the drawdown."], ["1.618", 120, "Does exactly 1.618x more damage. It's science."]],
     flavor: ["Will mention the trading journal. Again.", "Φ in the name. Fibonacci in the soul.", "Mod by role, journaler by religion."] },
