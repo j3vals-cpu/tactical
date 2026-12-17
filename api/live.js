@@ -30,27 +30,33 @@ function due(d, now = Date.now()) {
   return out;
 }
 
+const LOGO = "https://tactical-eight.vercel.app/assets/logo.png";
+const STAGE_URL = "https://discord.com/channels/1572730908337905765/1572821278363226242"; // 💰│ Live Show stage
+const names = (w) => (w.length > 1 ? `${w.slice(0, -1).join(", ")} & ${w[w.length - 1]}` : w[0] || "");
+
 function message(e, role) {
-  const ping = role ? `<@&${role}> ` : "";
-  const who = e.who.length ? e.who.join(", ") : "";
-  const soon = e.kind === "soon";
+  const soon = e.kind === "soon", who = names(e.who || []);
+  const lines = [
+    soon ? `## Starts <t:${e.a}:R>` : "## We're live, jump in",
+    who ? `🎙️ ${who}` : "",
+    `🕐 <t:${e.a}:t> – <t:${e.b}:t>`,
+  ].filter(Boolean);
   return {
     ...BOT,
-    content: soon ? `${ping}⏰ **${e.n}** starts <t:${e.a}:R>` : `${ping}🔴 **${e.n} is live now**`,
+    // the ping on its own line; everything else lives in the card
+    content: role ? `<@&${role}>` : "",
     allowed_mentions: { parse: [], roles: role ? [role] : [] },
     embeds: [{
-      title: soon ? `${icon(e.n)} ${e.n} starts soon` : `🔴 LIVE NOW: ${e.n}`,
-      url: `${SITE}/#schedule`,
-      description: [
-        `<t:${e.a}:t> – <t:${e.b}:t>${who ? ` · *${who}*` : ""}`,
-        soon ? `Starts <t:${e.a}:R>.` : "Jump in now.",
-        `[Schedule on tacticalcapital.io](${SITE}/#schedule)`,
-      ].join("\n"),
+      author: { name: soon ? "TACTICAL CAPITAL · STARTING SOON" : "TACTICAL CAPITAL · 🔴 LIVE NOW", icon_url: LOGO, url: `${SITE}/#schedule` },
+      title: `${icon(e.n)} ${e.n}`,
+      description: lines.join("\n"),
       color: soon ? 0xf5a524 : 0xe0303a,
-      footer: { text: "Tap Get these pings to be pinged too. Tap the button there again to stop." },
+      thumbnail: { url: LOGO },
     }],
-    // A link under every post to the pinned "Ping me when TAC goes live" button in #stream-schedule.
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Get these pings", emoji: { name: "🔔" }, url: PINGS_URL }] }],
+    components: [{ type: 1, components: [
+      { type: 2, style: 5, label: soon ? "Open the stage" : "Join the stream", emoji: { name: "🎧" }, url: STAGE_URL },
+      { type: 2, style: 5, label: "Get these pings", emoji: { name: "🔔" }, url: PINGS_URL },
+    ] }],
   };
 }
 
