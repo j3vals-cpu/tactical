@@ -234,7 +234,18 @@ nav .btn{min-height:40px;padding:0 14px;font-size:15px}
 .tl a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid #34373c;border-radius:999px;background:#141518;font-weight:700;font-size:13px;color:#e8eaec;text-decoration:none}
 .tl a:hover{background:#f2f2f0;color:#0b0b0c;border-color:#f2f2f0}
 .tl svg{width:14px;height:14px;fill:currentColor}
-@media(max-width:640px){.tgo{display:none}.tgrid{grid-template-columns:1fr}.tm{place-items:end center;padding:0}.tm .tb{max-height:88vh;padding:22px 18px 18px}}
+@media(max-width:640px){
+.tmr{padding:12px 14px;gap:12px}.tc{width:36px;height:36px;font-size:15px}.tc+.tc{margin-left:-9px}
+.ttx b{font-size:17px}.ttx span{display:none}.tgo{display:none}
+.tmr::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border-top:2px solid #9a9ea4;border-right:2px solid #9a9ea4;transform:rotate(45deg)}
+.tm{place-items:end center;padding:0}.tm .tb{max-height:86vh;padding:20px 16px 16px;border-inline:0;border-bottom:0}
+.tm h3{font-size:28px}.tm .tsub{font-size:14px}.tm h4{margin:16px 0 8px}
+.tgrid{grid-template-columns:1fr;gap:8px}
+.tcard{align-items:center;padding:10px 12px;gap:12px}
+.tbig{width:50px;height:50px;font-size:22px}
+.tinfo{flex:1}.tinfo b{font-size:19px;line-height:1.1}.tinfo>span{font-size:13px;line-height:1.3}
+.tl{margin-top:7px;gap:6px}.tl a{width:34px;height:34px;padding:0;justify-content:center}.tl a span{display:none}.tl svg{width:15px;height:15px}
+}
 </style><button class="tmr" type="button" data-team><span class="tav"><span class="tc"><img src="assets/team/tyler.jpg" alt="" loading="lazy"></span><span class="tc"><img src="assets/team/antonio.jpg" alt="" loading="lazy"></span><span class="tc"><img src="assets/team/charlie.jpg" alt="" loading="lazy"></span><span class="tc ini">D</span><span class="tc"><img src="assets/tradovex-mark.svg" alt="" loading="lazy"></span></span><span class="ttx"><b>Meet the team</b><span>Tyler, Antonio, Charlie, Don and J3</span></span><span class="tgo">See everyone</span></button>
 <div class="tm" id="tm" role="dialog" aria-modal="true" aria-labelledby="tmH" hidden><div class="tb">
 <button class="x" type="button" aria-label="Close" data-tx>×</button>
