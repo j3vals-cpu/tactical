@@ -119,4 +119,4 @@ function scheduleEmbed(d, now = Date.now()) {
   };
 }
 
-module.exports = { scheduleContent, scheduleEmbed };
+module.exports = { scheduleContent, scheduleEmbed, range, nyParts, nyToUnix, dateFor, icon };

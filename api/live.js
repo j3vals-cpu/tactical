@@ -1,0 +1,78 @@
+// POST /api/live (called every minute by the database's timer, with the shared key in x-tac-key):
+// posts in the schedule channel 15 minutes before each stream and again when it goes live,
+// pinging only the members who took the TacticalLive role. The database makes sure each post goes out once.
+const { rpc, send, SITE } = require("./_lib.js");
+const { range, nyParts, nyToUnix, icon } = require("./_post.js");
+
+const BOT = { username: "Tactical Capital", avatar_url: "https://tactical-eight.vercel.app/assets/logo.png" };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const SOON = 15 * 60, LIVE_WINDOW = 10 * 60; // heads-up 15 min before; "live" up to 10 min after the start (if a run was missed)
+
+// Streams starting around now: today's and tomorrow's dates in New York, so a late-evening stream is still found.
+function due(d, now = Date.now()) {
+  const nowS = Math.floor(now / 1000), out = [];
+  for (const off of [-1, 0, 1]) {
+    const t = nyParts(now + off * 864e5), day = t.wd, date = `${t.y}-${t.mo}-${t.d}`;
+    for (const x of d.days || []) {
+      if (x.d !== day) continue;
+      for (const s of x.s || []) {
+        if (s.off) continue;
+        const r = range(s.t); if (!r) continue;
+        const a = nyToUnix(t.y, t.mo, t.d, r[0]), b = nyToUnix(t.y, t.mo, t.d, r[1]);
+        const base = { n: s.n, who: s.who || [], a, b, id: `${date}|${s.n}` };
+        if (a - nowS > 0 && a - nowS <= SOON) out.push({ ...base, kind: "soon", k: base.id + "|soon" });
+        else if (nowS >= a && nowS - a < LIVE_WINDOW) out.push({ ...base, kind: "live", k: base.id + "|live" });
+      }
+    }
+  }
+  return out;
+}
+
+function message(e, role) {
+  const ping = role ? `<@&${role}> ` : "";
+  const who = e.who.length ? e.who.join(", ") : "";
+  const soon = e.kind === "soon";
+  return {
+    ...BOT,
+    content: soon ? `${ping}⏰ **${e.n}** starts <t:${e.a}:R>` : `${ping}🔴 **${e.n} is live now**`,
+    allowed_mentions: { parse: [], roles: role ? [role] : [] },
+    embeds: [{
+      title: soon ? `${icon(e.n)} ${e.n} starts soon` : `🔴 LIVE NOW: ${e.n}`,
+      url: `${SITE}/#schedule`,
+      description: [
+        `<t:${e.a}:t> – <t:${e.b}:t>${who ? ` · *${who}*` : ""}`,
+        soon ? `Starts <t:${e.a}:R>.` : "Jump in now.",
+        `[Schedule on tacticalcapital.io](${SITE}/#schedule)`,
+      ].join("\n"),
+      color: soon ? 0xf5a524 : 0xe0303a,
+      footer: { text: "Want these pings? Pick TacticalLive in Channels & Roles. Untick it there to stop." },
+    }],
+  };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const key = String(req.headers["x-tac-key"] || "");
+  if (!/^[0-9a-f]{48}$/.test(key)) return send(res, 401, { error: "no" });
+  try {
+    const site = await rpc("tac_site_get");
+    const d = (site && (site.data || site)) || {};
+    const list = due(d);
+    if (!list.length) return send(res, 200, { ok: true, posted: [] });
+    // a stream already live doesn't also get a late "starts soon"
+    const keys = list.map((e) => e.k);
+    const claim = await rpc("tac_live_claim", { p_key: key, p_keys: keys });
+    if (!claim || !claim.ok) return send(res, 401, { error: "no" });
+    const fresh = new Set(claim.fresh || []), posted = [];
+    for (const e of list) {
+      if (!fresh.has(e.k) || !claim.hook) continue;
+      const r = await fetch(`${claim.hook}?wait=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message(e, claim.role)) });
+      if (r.ok) posted.push(e.k);
+    }
+    return send(res, 200, { ok: true, posted });
+  } catch {
+    return send(res, 503, { error: "unavailable" });
+  }
+};
+module.exports.due = due;
+module.exports.message = message;
