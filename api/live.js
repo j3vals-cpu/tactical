@@ -55,7 +55,8 @@ function message(e, role) {
         { type: 14, divider: true, spacing: 1 },
         { type: 1, components: [
           { type: 2, style: 5, label: soon ? "Open the stage" : "Join the stream", emoji: { name: "🎧" }, url: STAGE_URL },
-          { type: 2, style: 5, label: "Get these pings", emoji: { name: "🔔" }, url: PINGS_URL },
+          // Brodie's bot owns the #stream-schedule webhook, so this real button reaches his bot: tap to get or drop the role.
+          { type: 2, style: 4, label: "Ping me when TAC goes live", emoji: { name: "🔔" }, custom_id: "tac:live-ping" },
           { type: 2, style: 5, label: "Full schedule", emoji: { name: "📅" }, url: `${SITE}/#schedule` },
         ] },
       ],
