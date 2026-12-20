@@ -107,7 +107,7 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <div class="card"><label class="chk" style="margin:0 0 14px!important"><input type="checkbox" id="spOn">Show the main sponsor on the site</label>
 <div class="row2"><div><label for="spN">Name</label><input id="spN" maxlength="40" placeholder="Tradeify"></div><div><label for="spU">Link (https://), your affiliate link</label><input id="spU" placeholder="https://…"></div>
 <div><label for="spW">One line about them</label><input id="spW" maxlength="160"></div><div><label for="spO">Offer (optional)</label><input id="spO" maxlength="40" placeholder="30% off with code TAC"></div>
-<div><label for="spL">Logo (image link or their website, optional)</label><input id="spL" placeholder="https://…/logo.png"></div><div><label for="spY">Their YouTube channel (optional)</label><input id="spY" placeholder="https://www.youtube.com/@…"></div></div>
+<div><label for="spL">Logo (image link or their website, optional)</label><input id="spL" placeholder="https://…/logo.png"></div><div><label for="spU2">Second link, e.g. their perps site (optional)</label><input id="spU2" placeholder="https://…"></div><div><label for="spY">Their YouTube channel (optional)</label><input id="spY" placeholder="https://www.youtube.com/@…"></div></div>
 <div style="margin-top:14px"><label for="spP">Podcasts or videos, one per line: title | link</label><textarea id="spP" rows="4" style="width:100%;font:inherit;background:#121315;color:#f2f2f0;border:1.5px solid #34373c;border-radius:3px;padding:10px" placeholder="Funded Ep. 3 | https://www.youtube.com/watch?v=…"></textarea></div></div>
 
 <h2 class="big">Deals</h2>
@@ -255,7 +255,7 @@ function dealEl(d){
 }
 function fill(){
   $("week").value=S.week||"";$("note").value=S.note||"";$("code").value=S.code||"TAC";
-  {const p=S.sponsor||{};$("spOn").checked=!!p.on;$("spN").value=p.n||"";$("spU").value=p.u||"";$("spW").value=p.w||"";$("spO").value=p.o||"";$("spL").value=p.l||"";$("spY").value=p.yt||"";$("spP").value=(p.pods||[]).map(x=>`${x.t} | ${x.u}`).join("\n")}
+  {const p=S.sponsor||{};$("spOn").checked=!!p.on;$("spN").value=p.n||"";$("spU").value=p.u||"";$("spW").value=p.w||"";$("spO").value=p.o||"";$("spL").value=p.l||"";$("spY").value=p.yt||"";$("spU2").value=p.u2||"";$("spP").value=(p.pods||[]).map(x=>`${x.t} | ${x.u}`).join("\n")}
   const box=$("days");box.innerHTML="";
   for(const d of DAYS){
     const cur=(S.days||[]).find(x=>x.d===d);
@@ -277,7 +277,7 @@ function collect(){
   const bad=deals.find(d=>d.u&&!/^https:\/\//i.test(d.u));
   if(bad)throw new Error(`The link for ${bad.n} needs to start with https://`);
   const game={on:$("gon").checked,chance:Number($("gch").value||0),max:Number($("gmx").value||0),prizes:$("gpz").value.split("\n").map(x=>x.trim()).filter(Boolean)};
-  const sponsor={on:$("spOn").checked,n:$("spN").value.trim(),u:$("spU").value.trim(),w:$("spW").value.trim(),o:$("spO").value.trim(),l:$("spL").value.trim(),yt:$("spY").value.trim(),pods:$("spP").value.split("\n").map(x=>{const i=x.lastIndexOf("|");return i<0?null:{t:x.slice(0,i).trim(),u:x.slice(i+1).trim()}}).filter(x=>x&&x.t&&/^https:\/\//i.test(x.u))};
+  const sponsor={...(S&&S.sponsor||{}),u2:$("spU2").value.trim(),on:$("spOn").checked,n:$("spN").value.trim(),u:$("spU").value.trim(),w:$("spW").value.trim(),o:$("spO").value.trim(),l:$("spL").value.trim(),yt:$("spY").value.trim(),pods:$("spP").value.split("\n").map(x=>{const i=x.lastIndexOf("|");return i<0?null:{t:x.slice(0,i).trim(),u:x.slice(i+1).trim()}}).filter(x=>x&&x.t&&/^https:\/\//i.test(x.u))};
   if(sponsor.u&&!/^https:\/\//i.test(sponsor.u))throw new Error("The sponsor link has to start with https://");
   return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",sponsor,days,deals,game};
 }

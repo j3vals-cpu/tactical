@@ -44,7 +44,7 @@ function clean(d) {
     week: str(d.week, 60),
     code: str(d.code, 20) || "TAC",
     // the main sponsor: shown under the hero buttons, in its own band above the deals, and first in the footer partners
-    sponsor: (() => { const x = d.sponsor && typeof d.sponsor === "object" ? d.sponsor : {}; return { on: x.on === true && !!str(x.n, 40), n: str(x.n, 40), w: str(x.w, 160), u: url(x.u), l: str(x.l, 300).replace(/^http:/i, "https:"), o: str(x.o, 40), yt: url(x.yt), pods: (Array.isArray(x.pods) ? x.pods : []).slice(0, 8).map((q) => ({ t: str(q && q.t, 120), u: url(q && q.u) })).filter((q) => q.t && q.u) }; })(),
+    sponsor: (() => { const x = d.sponsor && typeof d.sponsor === "object" ? d.sponsor : {}; return { on: x.on === true && !!str(x.n, 40), n: str(x.n, 40), w: str(x.w, 160), u: url(x.u), l: str(x.l, 300).replace(/^http:/i, "https:"), o: str(x.o, 40), u2: url(x.u2), n1: str(x.n1, 20), n2: str(x.n2, 20), lw: str(x.lw, 300), lb: str(x.lb, 300), lb2: str(x.lb2, 300), yt: url(x.yt), pods: (Array.isArray(x.pods) ? x.pods : []).slice(0, 8).map((q) => ({ t: str(q && q.t, 120), u: url(q && q.u) })).filter((q) => q.t && q.u) }; })(),
     days: (Array.isArray(d.days) ? d.days : []).slice(0, 7).map((x) => ({
       d: DAYS.includes(x && x.d) ? x.d : "Monday",
       s: (Array.isArray(x && x.s) ? x.s : []).slice(0, 6).map((s) => s && s.off

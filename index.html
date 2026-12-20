@@ -359,8 +359,19 @@ a.row:hover .go{background:#f2f2f0;color:#0b0b0c;border-color:#f2f2f0}
 .spx a{display:flex;align-items:center;gap:10px;text-decoration:none;border:1.5px solid #2e3034;padding:12px 16px;font-weight:700;font-size:15px;color:#e8e9ea;min-width:0}
 .spx a:hover{border-color:#f2f2f0}.spx a small{display:block;font-weight:600;color:#8e9298;font-size:12px}
 .spx a.yt{background:#f2f2f0;color:#0b0b0c;border-color:#f2f2f0}
+.spx a.ytb{background:transparent;color:#e8e9ea;border-color:#2e3034}
 .spx svg{flex:none;width:20px;height:20px}
 @media(max-width:820px){.spx a{width:100%}}
+.tfy{display:inline-flex;align-items:center;height:1em;gap:.2em;vertical-align:middle;line-height:0}
+.tfy .w img{height:1em;width:auto;display:block}
+.tfy .bd{position:relative;height:1em;width:3.09em;overflow:hidden;display:block}
+.tfy .bd span{position:absolute;left:0;top:0;height:1em;transition:transform .55s cubic-bezier(.6,0,.2,1),opacity .4s}
+.tfy .bd img{height:1em;width:auto;display:block}
+.tfy .bd .b{transform:translateY(110%);opacity:0}
+.tfy.alt .bd .a{transform:translateY(-110%);opacity:0}.tfy.alt .bd .b{transform:none;opacity:1}
+.spc .sn.img .tfy{font-size:clamp(40px,7.4vw,104px)}
+.hcopy .spn b.img .tfy{font-size:20px}
+@media(prefers-reduced-motion:reduce){.tfy .bd span{transition:none}}
 .spc p{margin:0 0 22px;font-size:clamp(17px,1.6vw,21px);color:#c9ccd0;max-width:640px}
 .spc .sf{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
 .spc .of{font-size:clamp(22px,2.6vw,34px);color:#f2f2f0}
@@ -539,14 +550,22 @@ function render(S){
   $("sponsor").hidden=!on;$("spnH").hidden=!on;
   const li=document.getElementById("spnF");if(li)li.remove();
   if(on){$("spnH").href=u;$("spnB").href=u;$("spnBw").textContent=p.w||"";$("spnBw").hidden=!p.w;
-   $("spnBo").textContent=p.o||"";$("spnBo").hidden=!p.o;$("spnGo").textContent=`Visit ${p.n} ↗`;
+   $("spnBo").textContent=p.o||"";$("spnBo").hidden=!p.o;
    const lg=/^https:\/\/\S+\.(png|jpe?g|svg|webp)(\?|$)/i.test(p.l||"")?p.l:"";$("spnLg").hidden=true;
    // with a logo, the sponsor's own wordmark stands in for the lettering (the name stays as its label)
-   $("spnBn").innerHTML=lg?`<img src="${esc(lg)}" alt="${esc(p.n)}" onerror="this.parentNode.textContent=this.alt">`:esc(p.n);$("spnBn").classList.toggle("img",!!lg);
-   $("spnHn").innerHTML=lg?`<img src="${esc(lg)}" alt="${esc(p.n)}" onerror="this.parentNode.textContent=this.alt">`:esc(p.n);$("spnHn").classList.toggle("img",!!lg);
+   const u2=okUrl(p.u2),two=!!(u2&&p.lw&&p.lb&&p.lb2),im=(src,alt)=>`<img src="${esc(src)}" alt="${esc(alt||"")}">`;
+   const mark=two?`<span class="tfy"><span class="w">${im(p.lw,p.n)}</span><span class="bd"><span class="a">${im(p.lb,p.n1)}</span><span class="b">${im(p.lb2,p.n2)}</span></span></span>`
+     :lg?`<img src="${esc(lg)}" alt="${esc(p.n)}" onerror="this.parentNode.textContent=this.alt">`:esc(p.n);
+   for(const id of ["spnBn","spnHn"]){$(id).innerHTML=mark;$(id).classList.toggle("img",!!(lg||two))}
+   clearInterval(window.__spT);
+   if(two){const set=b=>{document.querySelectorAll(".tfy").forEach(e=>e.classList.toggle("alt",b));$("spnH").href=b?u2:u;$("spnH").setAttribute("aria-label",`Main sponsor: ${p.n} ${b?p.n2:p.n1}`)};let b=false;set(false);
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)window.__spT=setInterval(()=>{b=!b;set(b)},3200)}
+   $("spnGo").textContent=two?`${p.n} ${p.n1||""} ↗`:`Visit ${p.n} ↗`;
+
    {const yt=okUrl(p.yt),pods=(p.pods||[]).filter(x=>x&&x.t&&okUrl(x.u)),ic='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.100-2.100C19 4.600 12 4.600 12 4.600s-7 0-8.900.5A3 3 0 0 0 1 7.200C.5 9.100.5 12 .5 12s0 2.900.5 4.800a3 3 0 0 0 2.100 2.100c1.900.5 8.900.5 8.900.5s7 0 8.900-.5a3 3 0 0 0 2.100-2.100c.5-1.900.5-4.800.5-4.800s0-2.900-.5-4.800ZM9.800 15.500v-7l6 3.500-6 3.500Z"/></svg>';
-    $("spnX").hidden=!(yt||pods.length);
-    $("spnX").innerHTML=(yt?`<a class="yt" href="${esc(yt)}" target="_blank" rel="noopener sponsored">${ic}Watch on YouTube</a>`:"")+pods.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener sponsored">${ic}<span><small>Podcast</small>${esc(x.t)}</span></a>`).join("")}
+    $("spnX").hidden=!(yt||pods.length||okUrl(p.u2));
+    const second=(okUrl(p.u2)&&p.lw&&p.lb&&p.lb2)?`<a class="yt" id="spnGo2" href="${esc(p.u2)}" target="_blank" rel="noopener sponsored">${esc(p.n)} ${esc(p.n2||"")} ↗</a>`:"";
+    $("spnX").innerHTML=second+(yt?`<a class="ytb" href="${esc(yt)}" target="_blank" rel="noopener sponsored">${ic}Watch on YouTube</a>`:"")+pods.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener sponsored">${ic}<span><small>Podcast</small>${esc(x.t)}</span></a>`).join("")}
    const ul=document.querySelector("#ftPartners")||[...document.querySelectorAll(".ft2 h4")].find(h=>h.textContent.trim()==="Partners")?.nextElementSibling;
    if(ul)ul.insertAdjacentHTML("afterbegin",`<li id="spnF"><a href="${esc(u)}" target="_blank" rel="noopener sponsored">${esc(p.n)} · main sponsor</a></li>`)}}
  const code=esc(S.code||"TAC");window.TAC_CODE=S.code||"TAC";$("stamp").querySelector(".v").textContent=window.TAC_CODE;
