@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live streams · Tactical Capital</title>
+<link rel="canonical" href="https://www.tacticalcapital.io/live">
+<meta name="description" content="When Tactical Capital goes live next, with a countdown and an alert on your phone.">
+<link rel="manifest" href="/live.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TAC">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Tactical Capital Live">
+<meta property="og:description" content="Next stream countdown and alerts.">
+<meta property="og:image" content="https://www.tacticalcapital.io/icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,100..125,800..900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#d7262f;--chrome:#d9dde1;--mute:#8d9399;--dim:#5b6066;--line:rgba(255,255,255,.09);--card:rgba(22,23,25,.82)}
+*{margin:0;box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{background:#000;color:#f2f3f4;font:500 16px/1.45 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 70% at 50% -10%,#1d1f22 0%,#000 62%)}
+.bg svg{position:absolute;left:50%;top:-140px;width:620px;height:620px;transform:translateX(-50%);opacity:.22}
+a{color:inherit}
+.w{max-width:460px;margin:0 auto;padding:0 18px 36px}
+header{display:flex;align-items:center;gap:11px;height:64px}
+header img{width:34px;height:34px;border-radius:50%}
+.big{font-family:Archivo,Barlow,sans-serif;font-style:italic;font-stretch:118%;font-weight:900;letter-spacing:-.01em;text-transform:uppercase}
+header b{font-size:17px;line-height:1}
+header small{display:block;font:600 12px Barlow;color:var(--mute);letter-spacing:.02em;text-transform:none;font-style:normal;margin-top:3px}
+h1{font-size:clamp(40px,12vw,54px);line-height:.92;margin:26px 2px 22px;background:linear-gradient(180deg,#fff 0%,#c9ced3 55%,#8e949a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.la{background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:26px;padding:16px 18px 14px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.la .top{display:flex;align-items:center;gap:9px}
+.la .top img{width:22px;height:22px;border-radius:50%}
+.la .top .t{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font:700 12px Barlow;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.08);color:var(--mute);white-space:nowrap}
+.chip.live{background:var(--red);color:#fff;display:inline-flex;align-items:center;gap:6px}
+.chip.live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:p 1.4s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}
+.la .top .chip{margin-left:auto}
+.la .mid{display:flex;align-items:flex-end;gap:12px;margin-top:14px}
+.la .mid .k{font-size:13px;color:var(--mute);font-weight:600}
+.cd{font-family:Archivo,Barlow,sans-serif;font-style:italic;font-weight:900;font-stretch:110%;font-size:46px;line-height:1;letter-spacing:-.02em;margin-top:4px}
+.la .mid .r{margin-left:auto;text-align:right}
+.la .mid .r b{display:block;font-size:20px;font-weight:700;line-height:1.1}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .6s}
+.la.on .bar i{background:var(--red)}
+.la .bot{display:flex;align-items:center;gap:10px;margin-top:11px;font-size:13px;color:var(--mute)}
+.pw{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--dim);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap}
+.pw img{width:12px;height:12px;opacity:.7}
+.btn{padding:0 18px;line-height:1;-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:15px;border:0;font:700 17px Barlow;cursor:pointer;text-decoration:none;margin-top:14px}
+.btn.w{background:#f2f3f4;color:#000}
+.btn.r{background:var(--red);color:#fff}
+.btn.o{background:transparent;color:#f2f3f4;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.btn:disabled{opacity:.55}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.note{color:var(--mute);font-size:14px;margin-top:10px;line-height:1.5;padding:0 2px}
+.how{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);font-size:15px;line-height:1.5}
+.how ol{padding-left:20px;margin-top:6px}.how li{margin-top:3px}
+.how b{color:#fff}
+h2{font-size:15px;margin:34px 2px 6px;color:var(--chrome)}
+.up{border-top:1px solid var(--line)}
+.up div{display:flex;align-items:baseline;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.up span{color:var(--mute);font-size:14px;font-weight:600;min-width:94px}
+.up b{font-weight:700}
+.up em{margin-left:auto;font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
+.foot{color:var(--dim);font-size:12px;line-height:1.5;margin-top:26px;padding:0 2px}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><svg viewBox="-100 -100 200 200"><g fill="none" stroke="#c7cbd0"><circle r="96" stroke-width="1.2"/><circle r="70"/><circle r="44"/></g><path d="M0-100V100M-100 0H100" stroke="#c7cbd0" stroke-width=".5"/></svg></div>
+<div class="w">
+  <header><a href="/" style="display:contents"><img src="/assets/logo.png" alt="Tactical Capital home"></a><div><b class="big">Tactical Capital</b><small>Live streams</small></div></header>
+  <h1 class="big" id="h">Next stream</h1>
+
+  <section class="la" id="la" aria-live="polite">
+    <div class="top"><img src="/assets/logo.png" alt=""><span class="t" id="title">Loading</span><span class="chip" id="chip"></span></div>
+    <div class="mid"><div><div class="k" id="k">Starts in</div><div class="cd" id="cd">--:--</div></div><div class="r"><span class="k" id="whenk">Your time</span><b id="when">--</b></div></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="bot"><span id="hosts"></span><a class="pw" href="/#tradovex"><img src="/assets/tradovex-mark.svg" alt="">Powered by Tradovex</a></div>
+  </section>
+
+  <a class="btn r" id="watch" href="https://discord.com/channels/1572730908337905765/1572821278363226242" target="_blank" rel="noopener" hidden><svg width="22" height="17" viewBox="0 0 71 55" aria-hidden="true"><path fill="currentColor" d="M60.1 4.9A58.5 58.5 0 0 0 45.7.4a40 40 0 0 0-1.8 3.7 54 54 0 0 0-16.2 0A38 38 0 0 0 25.8.4 58.4 58.4 0 0 0 11.3 5C2.2 18.6-.3 31.9.9 45a58.9 58.9 0 0 0 17.9 9 43 43 0 0 0 3.8-6.2 38 38 0 0 1-6-2.9l1.5-1.1a42 42 0 0 0 35.8 0l1.5 1.1a38 38 0 0 1-6 2.9 43 43 0 0 0 3.8 6.2 58.7 58.7 0 0 0 17.9-9c1.5-15.2-2.5-28.4-10.6-40.1ZM23.7 37c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 3.9-2.8 7.1-6.4 7.1Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.5 3.2 6.4 7.2c0 3.9-2.8 7.1-6.4 7.1Z"/></svg>Watch in Discord</a>
+  <a class="btn o" id="join" href="https://discord.gg/tacticalcapital" target="_blank" rel="noopener" hidden>Join the Discord first</a>
+  <button class="btn w" id="notify" type="button" hidden>Notify me</button>
+  <p class="note" id="msg"></p>
+  <div class="how" id="how" hidden>To get alerts on iPhone, add this page to your Home Screen first:
+    <ol><li>Tap <b>Share</b> at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b></li><li>Open <b>TAC</b> from your Home Screen and tap <b>Notify me</b></li></ol></div>
+
+  <h2 class="big">Coming up</h2>
+  <div class="up" id="up"></div>
+  <p class="foot"><a href="/#schedule">Full schedule</a> · Streams are educational. Nothing on stream is financial advice. Trading futures and crypto derivatives carries a high risk of loss.</p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let streams = [], skew = 0, vkey = "";
+const now = () => Date.now() + skew;
+const tm = (d) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dayName = (d) => { const t = new Date(now()); t.setHours(0, 0, 0, 0); const x = new Date(d); x.setHours(0, 0, 0, 0); const n = Math.round((x - t) / 864e5); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString([], { weekday: "long" }); };
+const pad = (n) => String(n).padStart(2, "0");
+function paint() {
+  const s = streams.find((x) => x.b * 1000 > now());
+  if (!s) { $("title").textContent = "No streams scheduled"; $("cd").textContent = "--:--"; return; }
+  const st = s.a * 1000, en = s.b * 1000, t = now(), on = t >= st;
+  $("la").classList.toggle("on", on);
+  $("title").textContent = s.n;
+  const hs = s.who || []; $("hosts").textContent = hs.length ? `With ${hs.length > 1 ? hs.slice(0, -1).join(", ") + " and " + hs[hs.length - 1] : hs[0]}` : "";
+  const chip = $("chip");
+  if (on) { chip.className = "chip live"; chip.innerHTML = "<i></i>LIVE"; }
+  else { chip.className = "chip"; chip.textContent = dayName(new Date(st)); }
+  $("h").textContent = on ? "We're live" : "Next stream";
+  if (on) {
+    const left = Math.max(0, en - t);
+    $("k").textContent = "Ends in"; $("cd").textContent = `${Math.floor(left / 36e5)}:${pad(Math.floor(left / 6e4) % 60)}:${pad(Math.floor(left / 1e3) % 60)}`;
+    $("whenk").textContent = "Started"; $("when").textContent = tm(new Date(st));
+    $("bar").style.width = `${Math.min(100, ((t - st) / (en - st)) * 100)}%`;
+  } else {
+    const left = st - t, h = Math.floor(left / 36e5), m = Math.floor(left / 6e4) % 60, sec = Math.floor(left / 1e3) % 60;
+    $("k").textContent = "Starts in"; $("cd").textContent = h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+    $("whenk").textContent = "Your time"; $("when").textContent = tm(new Date(st));
+    // The bar fills over the last hour before the stream.
+    $("bar").style.width = `${Math.max(2, Math.min(100, 100 - (left / 36e5) * 100))}%`;
+  }
+  const w = $("watch");
+  w.hidden = !on; $("join").hidden = on;
+  
+  $("up").innerHTML = streams.filter((x) => x !== s && x.b * 1000 > now()).slice(0, 3)
+    .map((x) => { const d = new Date(x.a * 1000); return `<div><span>${esc(dayName(d))}</span><b>${esc(x.n)}</b><em>${esc(tm(d))}</em></div>`; }).join("") || `<div><span>Nothing else this week</span></div>`;
+}
+async function load() {
+  const r = await fetch("/api/push", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+  if (!r?.ok) return;
+  streams = r.streams || []; vkey = r.key || ""; if (r.now) skew = r.now - Date.now();
+  paint(); alerts();
+}
+// Alerts: web push. On iPhone this only works once the page is on the Home Screen.
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+let reg = null;
+async function alerts() {
+  const b = $("notify"), msg = $("msg");
+  if (ios && !standalone) { $("how").hidden = false; b.hidden = true; return; }
+  if (!canPush || !vkey) { b.hidden = true; msg.textContent = canPush ? "" : "This browser can't show alerts. Keep this page open for the countdown."; return; }
+  reg = reg || (await navigator.serviceWorker.register("/live-sw.js", { scope: "/live" }).catch(() => null));
+  if (!reg) { b.hidden = true; return; }
+  await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  b.hidden = false;
+  if (sub && Notification.permission === "granted") { b.className = "btn o"; b.textContent = "Alerts on · turn off"; msg.textContent = "We'll send an alert 15 minutes before, 5 minutes before, and when we go live."; }
+  else if (Notification.permission === "denied") { b.className = "btn o"; b.textContent = "Alerts are blocked"; b.disabled = true; msg.textContent = ios ? "Turn them on in Settings, Notifications, TAC." : "Turn notifications on for this site in your browser settings."; }
+  else { b.className = "btn w"; b.textContent = "Notify me"; b.disabled = false; msg.textContent = "Get an alert 15 minutes before, 5 minutes before, and when we go live."; }
+}
+const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+$("notify").addEventListener("click", async () => {
+  const b = $("notify");
+  b.disabled = true;
+  try {
+    const cur = await reg.pushManager.getSubscription();
+    if (cur && Notification.permission === "granted") {
+      await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: cur.toJSON(), on: false }) }).catch(() => null);
+      await cur.unsubscribe();
+    } else {
+      const p = await Notification.requestPermission();
+      if (p === "granted") {
+        const sub = cur || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(vkey) }));
+        const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), on: true }) }).then((x) => x.json()).catch(() => null);
+        if (!r?.ok) $("msg").textContent = "Couldn't turn alerts on. Try again in a moment.";
+      }
+    }
+  } catch { $("msg").textContent = "Couldn't turn alerts on. Try again in a moment."; }
+  b.disabled = false;
+  alerts();
+});
+load(); setInterval(paint, 1000); setInterval(load, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

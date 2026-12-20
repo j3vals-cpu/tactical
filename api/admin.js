@@ -1,6 +1,7 @@
 // POST /api/admin: used by /admin. Every call carries the admin password, checked in the database.
 //   { pass, action: "login" }                                  -> which Discord channels are set up
 //   { pass, action: "save", data, post: { schedule, deals, everyone }, who } -> saves the site, posts to Discord
+//   { pass, action: "push", op: "info"|"send", title, body }    -> phone alerts: how many phones, send one to all
 //   { pass, action: "hooks", hooks: { schedule, deals } }       -> sets the Discord webhook links ("" removes)
 const { rpc, send, readJson, clean, SITE } = require("./_lib.js");
 const { schedulePng } = require("./_card.js");
@@ -65,6 +66,13 @@ module.exports = async (req, res) => {
       const out = await rpc("tac_site_save", { p_pass: pass, p_hooks: set });
       if (!out.ok) return send(res, 400, { error: out.error });
       return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals } });
+    }
+    if (b.action === "push") {
+      const sendNow = b.op === "send";
+      const out = await rpc("tac_push_admin", { p_pass: pass, p_op: sendNow ? "send" : "info", p_title: String(b.title || "").slice(0, 60), p_body: String(b.body || "").slice(0, 160), p_who: String(b.who || "").slice(0, 40) || null });
+      if (!out.ok) return send(res, out.error === "Wrong password." ? 401 : 400, { error: out.error });
+      if (sendNow) await require("./push.js").nudge();
+      return send(res, 200, { ok: true, phones: out.phones, log: out.log, sent: sendNow });
     }
     if (b.action === "leads") {
       const out = await rpc("tac_leads", { p_pass: pass });

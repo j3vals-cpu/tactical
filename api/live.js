@@ -64,6 +64,35 @@ function message(e, role) {
   };
 }
 
+// Phone alerts (tacticalcapital.io/live): 15 minutes before, 5 minutes before, and at the start. Only the latest one
+// that's due is sent, and each replaces the one before it on the phone (same tag).
+function pushes(d, now = Date.now()) {
+  const nowS = Math.floor(now / 1000), out = [];
+  for (const off of [-1, 0, 1]) {
+    const t = nyParts(now + off * 864e5), date = `${t.y}-${t.mo}-${t.d}`;
+    for (const x of d.days || []) {
+      if (x.d !== t.wd) continue;
+      for (const s of x.s || []) {
+        if (s.off) continue;
+        const r = range(s.t); if (!r) continue;
+        const a = nyToUnix(t.y, t.mo, t.d, r[0]), left = a - nowS, id = `${date}|${s.n}`, who = names(s.who || []);
+        const tag = `tac-${date}-${String(s.n).replace(/[^A-Za-z0-9]/g, "").slice(0, 16)}`;
+        const stage = left > 300 && left <= 900 ? "p15" : left > 0 && left <= 300 ? "p5" : left <= 0 && -left < LIVE_WINDOW ? "plive" : "";
+        if (!stage) continue;
+        // earlier stages are marked done too (not sent), so a late run never sends an old one after a newer one
+        for (const st of ["p15", "p5", "plive"]) {
+          const send = st === stage;
+          out.push({ k: `${id}|${st}`, send, tag,
+            title: st === "p15" ? `${s.n} (15 min)` : st === "p5" ? `${s.n} (5 min)` : `${s.n} (live now) 🔴`,
+            body: st === "p15" ? (who ? `With ${who}` : "Starting soon") : st === "p5" ? "Get your charts up" : "Tap to watch in Discord" });
+          if (send) break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const key = String(req.headers["x-tac-key"] || "");
@@ -71,8 +100,14 @@ module.exports = async (req, res) => {
   try {
     const site = await rpc("tac_site_get");
     const d = (site && (site.data || site)) || {};
+    // phone alerts first, on their own: nothing here can stop the Discord posts below
+    let queued = 0;
+    try {
+      const items = pushes(d);
+      if (items.length) { const q = await rpc("tac_push_queue", { p_key: key, p_items: items }); queued = (q && q.queued) || 0; if (queued) await require("./push.js").nudge(); }
+    } catch { /* the Discord posts still go */ }
     const list = due(d);
-    if (!list.length) return send(res, 200, { ok: true, posted: [] });
+    if (!list.length) return send(res, 200, { ok: true, posted: [], queued });
     // a stream already live doesn't also get a late "starts soon"
     const keys = list.map((e) => e.k);
     const claim = await rpc("tac_live_claim", { p_key: key, p_keys: keys });
@@ -89,4 +124,5 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.due = due;
+module.exports.pushes = pushes;
 module.exports.message = message;

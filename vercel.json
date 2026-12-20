@@ -22,6 +22,15 @@
           "value": "noindex"
         }
       ]
+    },
+    {
+      "source": "/live-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "functions": {

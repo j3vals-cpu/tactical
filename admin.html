@@ -86,7 +86,7 @@ input[type=range]{height:30px;padding:0;accent-color:#f2f2f0;background:none;bor
 
 <div id="app" hidden>
 <header><img src="assets/logo.png" alt=""><b class="big">TAC admin</b><span class="sp"></span><a href="/" target="_blank">View site ↗</a><a href="#" id="out">Sign out</a></header>
-<nav class="tabs" id="tabs"><button type="button" data-t="site">Schedule &amp; deals</button><button type="button" data-t="games">Giveaways</button><button type="button" data-t="santa">Santa game</button><button type="button" data-t="emails">Emails</button><button type="button" data-t="discord">Discord</button></nav>
+<nav class="tabs" id="tabs"><button type="button" data-t="site">Schedule &amp; deals</button><button type="button" data-t="games">Giveaways</button><button type="button" data-t="santa">Santa game</button><button type="button" data-t="emails">Emails</button><button type="button" data-t="alerts">Phone alerts</button><button type="button" data-t="discord">Discord</button></nav>
 <main>
 <section data-tab="site"><h2 class="big">Schedule</h2>
 <p class="hint">Times as you want them shown (ET). Hosts separated by commas. Days with no slots are hidden on the site.</p>
@@ -162,6 +162,16 @@ input[type=range]{height:30px;padding:0;accent-color:#f2f2f0;background:none;bor
 <div id="leads" style="max-height:340px;overflow:auto;border:1px solid var(--ln);margin:10px 0 8px"></div>
 
 </section>
+<section data-tab="alerts" hidden><h2 class="big">Phone alerts</h2>
+<p class="hint">Members turn these on at <a href="/live" target="_blank">tacticalcapital.io/live</a>. Stream alerts go out by themselves from the schedule: 15 minutes before, 5 minutes before, and at the start. Use this to send your own. <b id="paN"></b></p>
+<div class="card"><h3>Send an alert to every phone</h3>
+<div style="margin-top:12px"><label for="paT">Title <span class="hint" style="margin:0">(shows in bold, up to 60 letters)</span></label><input id="paT" maxlength="60" placeholder="Going live early today"></div>
+<div style="margin-top:12px"><label for="paB">Message <span class="hint" style="margin:0">(one short line)</span></label><input id="paB" maxlength="160" placeholder="NYAM Show starts at 8:30 AM"></div>
+<p class="acts" style="margin-top:14px"><button class="w" id="paSend" type="button">Send to everyone</button> <span class="msg" id="paMsg" role="status"></span></p>
+<p class="hint">It goes out straight away and can't be pulled back. Limit: 6 an hour.</p></div>
+<h3 style="margin:22px 0 6px">Sent by admins</h3>
+<div id="paLog" style="border:1px solid var(--ln);margin:10px 0 8px"></div>
+</section>
 <section data-tab="discord" hidden><h2 class="big">Discord</h2>
 <p class="hint">This picture is what gets posted with the schedule. It updates after each save.</p>
 <img id="prev" alt="Schedule picture for Discord" style="display:block;width:100%;border:1px solid var(--ln);margin-bottom:18px;background:#121315;aspect-ratio:16/9">
@@ -197,7 +207,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"]]){$(
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();loadLeads();loadWins();duck();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();loadWins();duck();loadPush();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -317,6 +327,16 @@ function gShow(){const g=document.getElementById("gG").value,r=document.getEleme
 document.getElementById("gPick").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;document.getElementById("gG").value=b.dataset.g;gShow()};
 document.getElementById("gR").addEventListener("change",gShow);
 document.getElementById("cpStream").onclick=async e=>{try{await navigator.clipboard.writeText("https://www.tacticalcapital.io/giveaway?stream=1");e.target.textContent="Copied"}catch(x){}setTimeout(()=>e.target.textContent="Copy",1400)};
+// phone alerts
+function paShow(j){$("paN").textContent=`${j.phones} phone${j.phones===1?"":"s"} signed up.`;
+  $("paLog").innerHTML=(j.log||[]).map(x=>`<div style="padding:10px 12px;border-bottom:1px solid var(--ln)"><b></b><div class="hint" style="margin:2px 0 0"></div></div>`).join("")||`<div class="hint" style="padding:12px;margin:0">Nothing sent yet.</div>`;
+  [...$("paLog").children].forEach((el,i)=>{const x=(j.log||[])[i];if(!x)return;el.querySelector("b").textContent=x.title+(x.body?" · "+x.body:"");el.querySelector(".hint").textContent=`${new Date(x.at).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit"})} · ${x.who||"admin"} · ${x.phones} phone${x.phones===1?"":"s"}`})}
+async function loadPush(){try{paShow(await api({action:"push",op:"info"}))}catch(e){}}
+$("paSend").onclick=async()=>{const t=$("paT").value.trim(),b=$("paB").value.trim(),m=$("paMsg");if(!t){m.textContent="Give it a title.";return}
+  if(!confirm(`Send this to every phone now?\n\n${t}${b?"\n"+b:""}`))return;
+  $("paSend").disabled=true;m.textContent="Sending…";
+  try{const j=await api({action:"push",op:"send",title:t,body:b,who:localStorage.getItem("tacWho")||""});paShow(j);m.textContent=`Sent to ${j.phones} phone${j.phones===1?"":"s"}.`;$("paT").value="";$("paB").value=""}catch(e){m.textContent=e.message}
+  $("paSend").disabled=false};
 if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});
 </script>
 </body></html>
