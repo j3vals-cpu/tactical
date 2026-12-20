@@ -43,6 +43,8 @@ function clean(d) {
     note: str(d.note, 200),
     week: str(d.week, 60),
     code: str(d.code, 20) || "TAC",
+    // the main sponsor: shown under the hero buttons, in its own band above the deals, and first in the footer partners
+    sponsor: (() => { const x = d.sponsor && typeof d.sponsor === "object" ? d.sponsor : {}; return { on: x.on === true && !!str(x.n, 40), n: str(x.n, 40), w: str(x.w, 160), u: url(x.u), l: str(x.l, 300).replace(/^http:/i, "https:"), o: str(x.o, 40) }; })(),
     days: (Array.isArray(d.days) ? d.days : []).slice(0, 7).map((x) => ({
       d: DAYS.includes(x && x.d) ? x.d : "Monday",
       s: (Array.isArray(x && x.s) ? x.s : []).slice(0, 6).map((s) => s && s.off

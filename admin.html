@@ -102,6 +102,13 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <div class="row2" style="margin-bottom:16px"><div><label for="week">Week label (optional)</label><input id="week" placeholder="Week of 22 Dec"></div><div><label for="note">Note under the title</label><input id="note"></div></div>
 <div id="days"></div>
 
+<h2 class="big">Main sponsor</h2>
+<p class="hint">Shown under the buttons at the top of the site, in its own section above the deals, and first under Partners at the bottom.</p>
+<div class="card"><label class="chk" style="margin:0 0 14px!important"><input type="checkbox" id="spOn">Show the main sponsor on the site</label>
+<div class="row2"><div><label for="spN">Name</label><input id="spN" maxlength="40" placeholder="Tradeify"></div><div><label for="spU">Link (https://), your affiliate link</label><input id="spU" placeholder="https://…"></div>
+<div><label for="spW">One line about them</label><input id="spW" maxlength="160"></div><div><label for="spO">Offer (optional)</label><input id="spO" maxlength="40" placeholder="30% off with code TAC"></div>
+<div><label for="spL">Logo (image link or their website, optional)</label><input id="spL" placeholder="https://…/logo.png"></div></div></div>
+
 <h2 class="big">Deals</h2>
 <p class="hint">Tradovex is always shown last in the deals on the site, you don't need to add it here.</p>
 <div class="row2" style="margin-bottom:16px"><div><label for="code">Discount code</label><input id="code"></div></div>
@@ -245,6 +252,7 @@ function dealEl(d){
 }
 function fill(){
   $("week").value=S.week||"";$("note").value=S.note||"";$("code").value=S.code||"TAC";
+  {const p=S.sponsor||{};$("spOn").checked=!!p.on;$("spN").value=p.n||"";$("spU").value=p.u||"";$("spW").value=p.w||"";$("spO").value=p.o||"";$("spL").value=p.l||""}
   const box=$("days");box.innerHTML="";
   for(const d of DAYS){
     const cur=(S.days||[]).find(x=>x.d===d);
@@ -266,7 +274,9 @@ function collect(){
   const bad=deals.find(d=>d.u&&!/^https:\/\//i.test(d.u));
   if(bad)throw new Error(`The link for ${bad.n} needs to start with https://`);
   const game={on:$("gon").checked,chance:Number($("gch").value||0),max:Number($("gmx").value||0),prizes:$("gpz").value.split("\n").map(x=>x.trim()).filter(Boolean)};
-  return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",days,deals,game};
+  const sponsor={on:$("spOn").checked,n:$("spN").value.trim(),u:$("spU").value.trim(),w:$("spW").value.trim(),o:$("spO").value.trim(),l:$("spL").value.trim()};
+  if(sponsor.u&&!/^https:\/\//i.test(sponsor.u))throw new Error("The sponsor link has to start with https://");
+  return{week:$("week").value.trim(),note:$("note").value.trim(),code:$("code").value.trim()||"TAC",sponsor,days,deals,game};
 }
 $("save").onclick=async()=>{
   const m=$("smsg");let data;

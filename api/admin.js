@@ -90,6 +90,8 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, wins: out.wins });
     }
     if (b.action === "save") {
+      // an admin page left open from before a field existed doesn't know about it: keep what's saved rather than wipe it
+      if (b.data && typeof b.data === "object" && b.data.sponsor === undefined) { try { const cur = await rpc("tac_site_get"); const d0 = (cur && (cur.data || cur)) || {}; if (d0.sponsor) b.data.sponsor = d0.sponsor; } catch { /* saves without it */ } }
       const data = clean(b.data);
       const out = await rpc("tac_site_save", { p_pass: pass, p_data: data, p_who: String(b.who || "").slice(0, 40) || null });
       if (!out.ok) return send(res, 400, { error: out.error });
