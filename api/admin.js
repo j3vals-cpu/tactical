@@ -89,7 +89,7 @@ module.exports = async (req, res) => {
         image: { url: `${SITE}/assets/sponsors/tradeify-card.png` },
       }];
       if (pods.length) embeds.push({ title: "🎙️ Podcasts", color: 0x00e65a, description: pods.map((x) => `▸ [${x.t.replace(/[\[\]]/g, "")}](${x.u})`).join("\n\n") });
-      const buttons = [p.yt ? { type: 2, style: 5, label: "YouTube", emoji: { name: "▶️" }, url: p.yt } : null, { type: 2, style: 5, label: `Visit ${p.n}`, url: p.u }].filter(Boolean);
+      const buttons = [p.u2 ? { type: 2, style: 5, label: `${p.n} ${p.n1 || ""}`.trim(), url: p.u } : { type: 2, style: 5, label: `Visit ${p.n}`, url: p.u }, p.u2 ? { type: 2, style: 5, label: `${p.n} ${p.n2 || ""}`.trim(), url: p.u2 } : null, p.yt ? { type: 2, style: 5, label: "YouTube", emoji: { name: "▶️" }, url: p.yt } : null].filter(Boolean);
       const body = { ...BOT, embeds, allowed_mentions: { parse: [] } };
       let r = await fetch(`${out.hooks.sponsor}?wait=true&with_components=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, components: [{ type: 1, components: buttons }] }) });
       let how = "buttons";
