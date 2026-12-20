@@ -5,7 +5,7 @@ self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { title: "Tactical Capital", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(m.title || "Tactical Capital", {
-    body: m.body || "", tag: m.tag || "tac", renotify: true, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png",
+    body: m.body || "", tag: m.tag || "tac", renotify: true, icon: "/icons/live-192.png", badge: "/icons/live-192.png",
     data: { url: m.url || "/live" },
   }));
 });
