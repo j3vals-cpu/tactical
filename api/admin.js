@@ -62,10 +62,10 @@ module.exports = async (req, res) => {
     if (b.action === "hooks") {
       const h = b.hooks && typeof b.hooks === "object" ? b.hooks : {};
       const set = {};
-      for (const k of ["schedule", "deals"]) if (k in h) set[k] = String(h[k] ?? "").trim(); // "" removes, missing keeps
+      for (const k of ["schedule", "deals", "sponsor"]) if (k in h) set[k] = String(h[k] ?? "").trim(); // "" removes, missing keeps
       const out = await rpc("tac_site_save", { p_pass: pass, p_hooks: set });
       if (!out.ok) return send(res, 400, { error: out.error });
-      return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals } });
+      return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals, sponsor: !!out.hooks.sponsor } });
     }
     if (b.action === "push") {
       const sendNow = b.op === "send";
@@ -73,6 +73,32 @@ module.exports = async (req, res) => {
       if (!out.ok) return send(res, out.error === "Wrong password." ? 401 : 400, { error: out.error });
       if (sendNow) await require("./push.js").nudge();
       return send(res, 200, { ok: true, phones: out.phones, log: out.log, sent: sendNow });
+    }
+    if (b.action === "sponsor-post") {
+      // Posts the main sponsor's section in their own Discord channel: who they are, their podcasts, and link buttons.
+      const out = await rpc("tac_site_save", { p_pass: pass });
+      if (!out.ok) return send(res, 401, { error: out.error });
+      if (!out.hooks.sponsor) return send(res, 400, { error: "No webhook set for the sponsor channel. Paste it above and save first." });
+      const site = await rpc("tac_site_get"); const p = ((site && (site.data || site)) || {}).sponsor || {};
+      if (!p.on || !p.n || !p.u) return send(res, 400, { error: "Set the main sponsor in Schedule & deals first." });
+      const pods = (p.pods || []).filter((x) => x.t && x.u);
+      const embeds = [{
+        author: { name: "MAIN SPONSOR OF TACTICAL CAPITAL" },
+        title: p.n, url: p.u, color: 0x00e65a,
+        description: [p.w, p.o ? `**${p.o}**` : ""].filter(Boolean).join("\n\n"),
+        image: { url: `${SITE}/assets/sponsors/tradeify-card.png` },
+      }];
+      if (pods.length) embeds.push({ title: "🎙️ Podcasts", color: 0x00e65a, description: pods.map((x) => `▸ [${x.t.replace(/[\[\]]/g, "")}](${x.u})`).join("\n\n") });
+      const buttons = [p.yt ? { type: 2, style: 5, label: "YouTube", emoji: { name: "▶️" }, url: p.yt } : null, { type: 2, style: 5, label: `Visit ${p.n}`, url: p.u }].filter(Boolean);
+      const body = { ...BOT, embeds, allowed_mentions: { parse: [] } };
+      let r = await fetch(`${out.hooks.sponsor}?wait=true&with_components=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, components: [{ type: 1, components: buttons }] }) });
+      let how = "buttons";
+      if (!r.ok) { // a plain channel webhook that won't take buttons: the links go in the card instead
+        embeds[0].description += `\n\n${[p.yt ? `[▶️ YouTube](${p.yt})` : "", `[Visit ${p.n}](${p.u})`].filter(Boolean).join("  ·  ")}`;
+        r = await fetch(`${out.hooks.sponsor}?wait=true`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); how = "links";
+      }
+      if (!r.ok) return send(res, 502, { error: r.status === 404 ? "That Discord webhook was deleted. Paste a new one." : `Discord said ${r.status}` });
+      return send(res, 200, { ok: true, how });
     }
     if (b.action === "leads") {
       const out = await rpc("tac_leads", { p_pass: pass });
@@ -108,7 +134,7 @@ module.exports = async (req, res) => {
     }
     const out = await rpc("tac_site_save", { p_pass: pass });
     if (!out.ok) return send(res, 401, { error: out.error });
-    return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals } });
+    return send(res, 200, { ok: true, hooks: { schedule: !!out.hooks.schedule, deals: !!out.hooks.deals, sponsor: !!out.hooks.sponsor } });
   } catch {
     return send(res, 503, { error: "Couldn't reach the database. Try again." });
   }
