@@ -90,12 +90,26 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <h1 class="big">TAC admin</h1>
 <form class="f" id="lf"><div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
 <div><label for="who">Your name</label><input id="who" placeholder="Charlie" autocomplete="nickname"></div>
+<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0"><input id="keep" type="checkbox" checked style="width:18px;height:18px;accent-color:#f2f2f0"> Keep me signed in on this device</label>
 <button class="w" type="submit">Sign in</button><p class="msg" id="lmsg" role="status"></p></form>
+<p style="margin-top:18px"><button type="button" id="mkOpen">Create my own password</button></p>
+<p class="hint" style="margin-top:8px">Use the team password once to set your own. After that, either one signs you in.</p>
 </div>
+
+<dialog id="mk" style="background:#0c0d0e;color:#f2f2f0;border:1.5px solid #34373c;border-radius:6px;padding:22px;width:min(420px,calc(100vw - 32px))">
+<form class="f" id="mkf" style="display:grid;gap:12px">
+<h2 class="big" style="margin:0;font-size:26px">Your own password</h2>
+<div><label for="mkName">Your name</label><input id="mkName" placeholder="Charlie" autocomplete="nickname" required minlength="2" maxlength="40"></div>
+<div><label for="mkOld">Team password (or one you already have)</label><input id="mkOld" type="password" autocomplete="current-password" required></div>
+<div><label for="mkNew">New password, 8 characters or more</label><input id="mkNew" type="password" autocomplete="new-password" required minlength="8" maxlength="100"></div>
+<div><label for="mkNew2">New password again</label><input id="mkNew2" type="password" autocomplete="new-password" required minlength="8" maxlength="100"></div>
+<p class="msg" id="mkMsg" role="status"></p>
+<div style="display:flex;gap:10px"><button class="w" type="submit" style="flex:1">Create and sign in</button><button type="button" id="mkClose">Cancel</button></div>
+</form></dialog>
 
 <div id="app" hidden>
 <header><img src="assets/logo.png" alt=""><b class="big">TAC admin</b><span class="sp"></span><a href="/" target="_blank">View site ↗</a><a href="#" id="out">Sign out</a></header>
-<nav class="tabs" id="tabs"><button type="button" data-t="site">Schedule &amp; deals</button><button type="button" data-t="games">Giveaways</button><button type="button" data-t="santa">Santa game</button><button type="button" data-t="emails">Emails</button><button type="button" data-t="alerts">Phone alerts</button><button type="button" data-t="discord">Discord</button></nav>
+<nav class="tabs" id="tabs"><button type="button" data-t="site">Schedule &amp; deals</button><button type="button" data-t="games">Giveaways</button><button type="button" data-t="santa">Santa game</button><button type="button" data-t="emails">Emails</button><button type="button" data-t="alerts">Phone alerts</button><button type="button" data-t="discord">Discord</button><button type="button" data-t="people">Passwords</button></nav>
 <main>
 <section data-tab="site"><h2 class="big">Schedule</h2>
 <p class="hint">Times as you want them shown (ET). Hosts separated by commas. Days with no slots are hidden on the site.</p>
@@ -189,6 +203,10 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <h3 style="margin:22px 0 6px">Sent by admins</h3>
 <div id="paLog" style="border:1px solid var(--ln);margin:10px 0 8px"></div>
 </section>
+<section data-tab="people" hidden><h2 class="big">Passwords</h2>
+<p class="hint">Everyone here has their own password. The team password still works too. Remove someone and their password stops working straight away.</p>
+<div id="ppl"></div><p class="msg" id="pplMsg" role="status"></p>
+</section>
 <section data-tab="discord" hidden><h2 class="big">Discord</h2>
 <p class="hint">This picture is what gets posted with the schedule. It updates after each save.</p>
 <img id="prev" alt="Schedule picture for Discord" style="display:block;width:100%;border:1px solid var(--ln);margin-bottom:18px;background:#121315;aspect-ratio:16/9">
@@ -212,7 +230,11 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <script>
 const $=(i)=>document.getElementById(i);
 const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-let PASS=sessionStorage.getItem("tacPass")||"", S=null;
+// Signed in on this device until you sign out (when "Keep me signed in" is ticked), otherwise until the tab closes.
+const saved=()=>{try{return localStorage.getItem("tacPass")||sessionStorage.getItem("tacPass")||""}catch(e){return ""}};
+const remember=(p,keep)=>{try{sessionStorage.removeItem("tacPass");localStorage.removeItem("tacPass");(keep?localStorage:sessionStorage).setItem("tacPass",p)}catch(e){}};
+const forget=()=>{try{sessionStorage.removeItem("tacPass");localStorage.removeItem("tacPass")}catch(e){}};
+let PASS=saved(), S=null;
 $("who").value=localStorage.getItem("tacWho")||"";
 
 async function api(body){
@@ -226,12 +248,35 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"],["sp
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();loadLeads();loadWins();duck();loadPush();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();loadWins();duck();loadPush();loadPeople();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
-  try{await login();sessionStorage.setItem("tacPass",PASS)}catch(err){$("lmsg").className="msg bad";$("lmsg").textContent=err.message}};
-$("out").onclick=(e)=>{e.preventDefault();sessionStorage.removeItem("tacPass");location.reload()};
+  try{await login();remember(PASS,$("keep").checked)}catch(err){$("lmsg").className="msg bad";$("lmsg").textContent=err.message}};
+$("out").onclick=(e)=>{e.preventDefault();forget();location.reload()};
+
+// Your own password: needs the team password (or one you already have) once.
+$("mkOpen").onclick=()=>{$("mkName").value=$("who").value.trim();$("mkOld").value=$("pw").value;$("mkMsg").textContent="";$("mk").showModal()};
+$("mkClose").onclick=()=>$("mk").close();
+$("mkf").onsubmit=async(e)=>{e.preventDefault();const m=$("mkMsg");m.className="msg bad";
+  if($("mkNew").value!==$("mkNew2").value){m.textContent="The two new passwords don't match.";return}
+  if($("mkNew").value===$("mkOld").value){m.textContent="Pick a new password, different from the one you used above.";return}
+  m.className="msg";m.textContent="Creating…";
+  try{
+    PASS=$("mkOld").value;
+    await api({action:"people",op:"create",name:$("mkName").value.trim(),newPass:$("mkNew").value});
+    PASS=$("mkNew").value;localStorage.setItem("tacWho",$("mkName").value.trim());$("who").value=$("mkName").value.trim();
+    await login();remember(PASS,$("keep").checked);$("mk").close();
+  }catch(err){PASS=saved();m.className="msg bad";m.textContent=err.message}};
+function showPeople(list){const el=$("ppl");el.textContent="";
+  if(!list.length){const p=document.createElement("p");p.className="hint";p.textContent="Nobody has their own password yet. Everyone is using the team one.";el.append(p);return}
+  for(const x of list){const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)";
+    const n=document.createElement("b");n.textContent=x.name;const d=document.createElement("span");d.className="hint";d.style.margin="0";d.textContent="since "+new Date(x.since).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    const sp=document.createElement("span");sp.style.flex="1";const b=document.createElement("button");b.type="button";b.className="sm";b.textContent="Remove";
+    b.onclick=async()=>{if(!confirm(`Remove ${x.name}'s password? They'll need the team password to get back in.`))return;
+      try{const j=await api({action:"people",op:"remove",name:x.name});showPeople(j.people);$("pplMsg").className="msg ok";$("pplMsg").textContent=`${x.name}'s password was removed.`}catch(err){$("pplMsg").className="msg bad";$("pplMsg").textContent=err.message}};
+    row.append(n,d,sp,b);el.append(row)}}
+async function loadPeople(){try{showPeople((await api({action:"people",op:"list"})).people)}catch(e){}}
 
 const el=(h)=>{const t=document.createElement("template");t.innerHTML=h.trim();return t.content.firstChild};
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -361,6 +406,6 @@ $("paSend").onclick=async()=>{const t=$("paT").value.trim(),b=$("paB").value.tri
   $("paSend").disabled=false};
 $("spPost").onclick=async()=>{const m=$("spMsg");if(!confirm("Post the main sponsor section in their Discord channel now?"))return;$("spPost").disabled=true;m.className="msg";m.textContent="Posting…";
   try{await api({action:"sponsor-post"});m.className="msg ok";m.textContent="Posted."}catch(e){m.className="msg bad";m.textContent=e.message}$("spPost").disabled=false};
-if(PASS)login().catch(()=>{sessionStorage.removeItem("tacPass");PASS=""});
+if(PASS)login().catch(()=>{forget();PASS=""});
 </script>
 </body></html>

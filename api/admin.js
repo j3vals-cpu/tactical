@@ -1,4 +1,5 @@
 // POST /api/admin: used by /admin. Every call carries the admin password, checked in the database.
+//   { pass, action: "people", op: "list"|"create"|"remove", name, newPass } -> personal passwords (the team one still works)
 //   { pass, action: "login" }                                  -> which Discord channels are set up
 //   { pass, action: "save", data, post: { schedule, deals, everyone }, who } -> saves the site, posts to Discord
 //   { pass, action: "push", op: "info"|"send", title, body }    -> phone alerts: how many phones, send one to all
@@ -59,6 +60,13 @@ module.exports = async (req, res) => {
   const pass = String(b.pass || "");
   if (!pass) return send(res, 401, { error: "Enter the password." });
   try {
+    if (b.action === "people") {
+      // Personal passwords: create your own, see who has one, remove one. Any password that already works can do this.
+      const op = ["create", "remove"].includes(b.op) ? b.op : "list";
+      const out = await rpc("tac_admin_people", { p_pass: pass, p_op: op, p_name: String(b.name || "").slice(0, 60), p_new: op === "create" ? String(b.newPass || "") : null });
+      if (!out.ok) return send(res, 400, { error: out.error });
+      return send(res, 200, { ok: true, people: out.people || [] });
+    }
     if (b.action === "hooks") {
       const h = b.hooks && typeof b.hooks === "object" ? b.hooks : {};
       const set = {};
