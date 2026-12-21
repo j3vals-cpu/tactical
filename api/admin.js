@@ -108,6 +108,12 @@ module.exports = async (req, res) => {
       if (!r.ok) return send(res, 502, { error: r.status === 404 ? "That Discord webhook was deleted. Paste a new one." : `Discord said ${r.status}` });
       return send(res, 200, { ok: true, how });
     }
+    if (b.action === "duck-code") {
+      // The prize code for the giveaway's winner: see it, set it, or clear it ("" clears).
+      const out = await rpc("tac_duck_code", { p_pass: pass, p_op: b.op === "set" ? "set" : "get", p_code: b.op === "set" ? String(b.code || "").slice(0, 200) : null });
+      if (!out.ok) return send(res, 400, { error: out.error });
+      return send(res, 200, { ok: true, code: out.code || "", seen_at: out.seen_at || null, seen_num: out.seen_num || null, seen_name: out.seen_name || "", drawn: !!out.drawn });
+    }
     if (b.action === "leads") {
       const out = await rpc("tac_leads", { p_pass: pass });
       if (!out.ok) return send(res, 401, { error: out.error });

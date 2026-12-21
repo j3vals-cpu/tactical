@@ -168,6 +168,12 @@ main{padding:18px 16px 150px}h2{font-size:28px}
 <p class="acts"><button id="drStart" type="button" class="go">▶ Start</button> <button id="drRerun" type="button">Run it again (same entries)</button> <button id="drReset" type="button">New giveaway</button></p>
 <p class="msg" id="drMsg" role="status"></p>
 <div id="drTop"></div>
+<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px">
+<label for="drCode">Winner's prize code</label>
+<p class="hint" style="margin:0 0 10px">It pops up on the winner's own screen the moment they win, and nobody else can see it. Set it before you start, or type it in after the draw and it reaches them within a few seconds. Leave it empty if there's no code.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="drCode" placeholder="e.g. TDFY-50K-ABC123" autocomplete="off" maxlength="200" style="flex:1;min-width:200px"><button class="sm" id="drCodeSave" type="button" style="height:42px">Send to the winner</button></div>
+<p class="msg" id="drCodeMsg" role="status" style="margin:8px 0 0"></p>
+</div>
 </div>
 
 <details class="card" id="entBox"><summary>Entries <span class="hint" id="drCount"></span></summary>
@@ -248,7 +254,7 @@ function hookStatus(h){for(const[k,id]of[["schedule","hss"],["deals","hds"],["sp
 async function login(){
   const j=await api({action:"login"});hookStatus(j.hooks);
   const site=await fetch("/api/site",{cache:"no-store"}).then(r=>r.json());
-  S=site.data;fill();loadLeads();loadWins();duck();loadPush();loadPeople();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
+  S=site.data;fill();loadLeads();loadWins();duck();loadCode();loadPush();loadPeople();$("prev").src="/api/schedule-image?w=1280&t="+Date.now();$("login").hidden=true;$("app").hidden=false;
 }
 $("lf").onsubmit=async(e)=>{e.preventDefault();PASS=$("pw").value;localStorage.setItem("tacWho",$("who").value.trim());
   $("lmsg").className="msg";$("lmsg").textContent="Checking…";
@@ -354,6 +360,13 @@ async function loadWins(redeem){try{const j=await api({action:"wins",redeem});co
   $("wins").innerHTML=W.length?`<table style="width:100%;border-collapse:collapse;font-size:14px">${W.map(w=>`<tr style="border-bottom:1px solid var(--ln)"><td style="padding:8px 10px;font-weight:700;white-space:nowrap">${esc(w.code)}</td><td style="padding:8px 10px">${esc(w.prize)}</td><td style="padding:8px 10px">${w.claimed?esc(w.discord)+"<br><span style='color:var(--mut)'>"+esc(w.email)+"</span>":"<span style='color:var(--mut)'>Not claimed yet</span>"}</td><td style="padding:8px 10px;color:var(--mut);white-space:nowrap">${new Date(w.at).toLocaleString()}</td><td style="padding:8px 10px;white-space:nowrap"><label><input type="checkbox" data-r="${esc(w.code)}" ${w.redeemed?"checked":""} style="width:auto"> Given</label></td></tr>`).join("")}</table>`:`<p class="hint" style="padding:12px;margin:0">No winners yet.</p>`;
   $("wins").querySelectorAll("[data-r]").forEach(b=>b.onchange=()=>loadWins(b.dataset.r))}catch(e){$("wcount").textContent=e.message}}
 $("loadWins").onclick=()=>loadWins();
+// The winner's prize code: saved on its own, shown only to the winner.
+function codeShow(j,note){$("drCode").value=j.code||"";const m=$("drCodeMsg");m.className="msg"+(j.seen_at?" ok":"");
+  m.textContent=note||(!j.code?"No code set.":j.seen_at?`Seen by the winner (#${j.seen_num} ${j.seen_name||""}) at ${new Date(j.seen_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}.`:j.drawn?"Sent. Waiting for the winner to open the giveaway page.":"Saved. It will pop up for the winner when they win.")}
+async function loadCode(){try{codeShow(await api({action:"duck-code",op:"get"}))}catch(e){}}
+$("drCodeSave").onclick=async()=>{const m=$("drCodeMsg");m.className="msg";m.textContent="Saving…";
+  try{codeShow(await api({action:"duck-code",op:"set",code:$("drCode").value.trim()}))}catch(e){m.className="msg bad";m.textContent=e.message}};
+setInterval(()=>{if(PASS&&!$("app").hidden&&!document.querySelector('[data-tab="games"]').hidden&&document.activeElement!==$("drCode"))loadCode()},15000);
 let DR=null;
 async function duck(op,args){const m=$("drMsg");try{const j=await api({action:"duck",op:op||"list",args:args||{}});DR=j;const r=j.race;
   if(!op||op==="list"||op==="reset"||op==="rerun"){$("drT").value=r.title;$("drP").value=r.prize;$("drO").checked=r.open;gFill(r.settings||{})}

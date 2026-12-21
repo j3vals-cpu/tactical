@@ -659,6 +659,38 @@ function showMine() {
   $("mineT").textContent = shown() ? (finish[0] === me.num ? "🏆 You won!" : wheel ? "Not this time. Good luck next one!" : `Finished ${ordn(finish.indexOf(me.num) + 1)} of ${finish.length.toLocaleString()}`)
     : wheel ? "You're on the wheel." : c.game === "rumble" ? "You're in the rumble. Look for the white ring on stream." : "You're in. Look for the white ring on stream.";
 }
+// ---------- the winner's prize code ----------
+// Once the result is on screen, the winner's own page asks for the code (entry number + the email it was entered with).
+// It pops up for them alone; if the team hasn't sent one yet, the page keeps asking.
+const WC = { key: "", open: false, closed: false, code: "", timer: 0 };
+async function winnerCode(email) {
+  const r = await fetch("/api/duck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim: true, num: me.num, email }) });
+  return r.json();
+}
+function wcPaint(state, msg) {
+  $("wcAsk").hidden = state !== "ask"; $("wcCode").hidden = state !== "code"; $("wcWait").hidden = state !== "wait"; $("wcM").textContent = msg || "";
+  $("wcP").textContent = S && S.prize ? S.prize : ""; $("wcP").hidden = !(S && S.prize);
+  if (!WC.closed && !WC.open) { WC.open = true; $("wc").hidden = false; }
+}
+async function wcTry() {
+  clearTimeout(WC.timer);
+  if (!me || !me.email) return wcPaint("ask");
+  let j; try { j = await winnerCode(me.email); } catch (e) { WC.timer = setTimeout(wcTry, 8000); return; }
+  if (!j.ok) { delete me.email; ls.set("tacDuck", JSON.stringify(me)); return wcPaint("ask", /email/.test(j.error || "") ? "That isn't the email this entry was made with. Try again." : j.error || ""); }
+  if (j.code) { const fresh = WC.code !== j.code; WC.code = j.code; $("wcC").textContent = j.code; if (fresh) { WC.closed = false; WC.open = false; } wcPaint("code"); WC.timer = setTimeout(wcTry, 20000); }
+  else { wcPaint("wait"); WC.timer = setTimeout(wcTry, 6000); }
+}
+function winnerCheck() {
+  if (STREAM || PREVIEW || !me || !S) return;
+  const won = shown() && finish && finish[0] === me.num, key = won ? `${S.round}:${S.run}:${me.num}` : "";
+  if (key === WC.key) return;
+  WC.key = key; clearTimeout(WC.timer); WC.open = false; WC.closed = false; WC.code = ""; $("wc").hidden = true;
+  if (won) wcTry();
+}
+setInterval(winnerCheck, 1000);
+$("wcX").onclick = () => { WC.closed = true; WC.open = false; $("wc").hidden = true; };
+$("wcGo").onclick = () => { const v = $("wcE").value.trim(); if (!v) return; me.email = v; ls.set("tacDuck", JSON.stringify(me)); $("wcM").textContent = "Checking…"; wcTry(); };
+$("wcCopy").onclick = async () => { try { await navigator.clipboard.writeText(WC.code); $("wcM").textContent = "Copied."; } catch (e) { $("wcM").textContent = "Press and hold the code to copy it."; } };
 let pick = "";
 $("sw").innerHTML = PICK.map((c) => `<button type="button" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="false"></button>`).join("");
 $("sw").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; pick = b.dataset.c; $("sw").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); };
@@ -667,7 +699,7 @@ $("f").onsubmit = async (e) => {
   try {
     const r = await fetch("/api/duck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: $("nm").value, email: $("em").value, color: pick, marketing: $("mkt").checked, website: e.target.website.value }) });
     const j = await r.json(); if (!j.ok) throw new Error(j.error || "Try again.");
-    me = { num: j.num, name: j.name, round: S.round, color: pick }; ls.set("tacDuck", JSON.stringify(me));
+    me = { num: j.num, name: j.name, round: S.round, color: pick, email: $("em").value.trim() }; ls.set("tacDuck", JSON.stringify(me)); // the email is kept on this device only, to fetch your prize code if you win
     m.style.color = "#3fd07f"; m.textContent = j.again ? `That email is already in as #${j.num}.` : `You're #${j.num}! Good luck.`; $("f").reset(); load();
   } catch (err) { m.style.color = ""; m.textContent = err.message; }
   b.disabled = !!(S && !S.open);
