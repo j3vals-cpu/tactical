@@ -54,6 +54,8 @@ async function post(hook, body, png) {
 }
 
 module.exports = async (req, res) => {
+  // SUSPENDED (non-payment) — admin locked. Delete this block to restore.
+  return send(res, 404, { error: "Not found" });
   if (req.method !== "POST") return send(res, 405, { error: "Use POST." });
   res.setHeader("Cache-Control", "no-store");
   let b; try { b = await readJson(req); } catch { return send(res, 413, { error: "Too big." }); }

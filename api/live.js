@@ -95,6 +95,8 @@ function pushes(d, now = Date.now()) {
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  // SUSPENDED (non-payment) — live pings paused. Delete this block to resume.
+  return send(res, 200, { ok: true, paused: true });
   const key = String(req.headers["x-tac-key"] || "");
   if (!/^[0-9a-f]{48}$/.test(key)) return send(res, 401, { error: "no" });
   try {
